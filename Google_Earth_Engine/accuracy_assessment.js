@@ -14,7 +14,7 @@
  *     the confusion matrix, Overall Accuracy and Kappa.
  */
 
-var CITY = 'Kerman';        // change to 'Shiraz' for the other city
+var CITY = 'Kerman';        // change to 'Yazd' / 'Shiraz' / 'Hamedan' for the other cities
 var PERSIAN_YEAR = 1395;    // change to re-run for each of the 5 target years
 var N_POINTS_PER_CLASS = 40;
 
@@ -23,8 +23,10 @@ var N_POINTS_PER_CLASS = 40;
 //  Code Editor without cross-file imports, which GEE's Code Editor does not support
 //  for plain .js files outside of its own repo system)
 var CITIES = {
-  Kerman: {center: ee.Geometry.Point([57.0788, 30.2832]), bufferKm: 25},
-  Shiraz: {center: ee.Geometry.Point([52.5386, 29.6100]), bufferKm: 35}
+  Kerman:  {center: ee.Geometry.Point([57.0788, 30.2832]), bufferKm: 25},
+  Yazd:    {center: ee.Geometry.Point([54.3569, 31.8974]), bufferKm: 20},
+  Shiraz:  {center: ee.Geometry.Point([52.5386, 29.6100]), bufferKm: 35},
+  Hamedan: {center: ee.Geometry.Point([48.5146, 34.7992]), bufferKm: 20}
 };
 var aoi = CITIES[CITY].center.buffer(CITIES[CITY].bufferKm * 1000);
 

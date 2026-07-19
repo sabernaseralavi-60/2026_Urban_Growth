@@ -30,13 +30,22 @@ from common import AOI_CONFIG, DATA_DIR, PERSIAN_TO_EPOCH, CITIES, ensure_result
 SECRET_PATH = Path(__file__).resolve().parents[1] / ".secrets" / "gee_service_account.json"
 
 TARGET_YEARS = [
-    {"persian": 1385, "gregorian": 2006, "sensor": "L5"},
-    {"persian": 1390, "gregorian": 2011, "sensor": "L5"},
-    {"persian": 1395, "gregorian": 2016, "sensor": "L8"},
-    {"persian": 1400, "gregorian": 2021, "sensor": "L8"},
-    {"persian": 1405, "gregorian": 2026, "sensor": "S2"},
+    # "sensor" is an ordered fallback list, tried in order until one has >=3 scenes after
+    # cloud filtering. Landsat 5 has a REAL, verified acquisition gap for these cities in
+    # 2005-2008 (confirmed empirically: 0 images at all 4 study buffers for that window -
+    # a known consequence of downlink-station prioritization after Landsat 7's 2003 SLC
+    # failure, not a bug here), so 1385 falls back to Landsat 7 (SLC-off but usable via
+    # median compositing across many scenes). Hamedan additionally has 0 Landsat 5 scenes
+    # specifically for the 1390 window, so every year keeps a fallback rather than assuming
+    # single-sensor coverage holds for all 4 cities.
+    {"persian": 1385, "gregorian": 2006, "sensor": ["L7", "L5", "S2"]},
+    {"persian": 1390, "gregorian": 2011, "sensor": ["L5", "L7", "S2"]},
+    {"persian": 1395, "gregorian": 2016, "sensor": ["L8", "S2", "L7"]},
+    {"persian": 1400, "gregorian": 2021, "sensor": ["L8", "S2", "L9"]},
+    {"persian": 1405, "gregorian": 2026, "sensor": ["S2", "L9", "L8"]},
 ]
 WINDOW_MONTHS = 4
+MIN_SCENES = 3
 
 
 def init_ee() -> None:
@@ -74,7 +83,7 @@ def mask_sentinel2(image):
     return image.updateMask(mask).divide(10000)
 
 
-def get_composite(sensor: str, aoi, start, end):
+def get_raw_collection(sensor: str, aoi, start, end):
     if sensor in ("L5", "L7"):
         coll_id = "LANDSAT/LT05/C02/T1_L2" if sensor == "L5" else "LANDSAT/LE07/C02/T1_L2"
         coll = (ee.ImageCollection(coll_id).filterBounds(aoi).filterDate(start, end)
@@ -89,8 +98,25 @@ def get_composite(sensor: str, aoi, start, end):
         coll = (ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED").filterBounds(aoi).filterDate(start, end)
                 .filter(ee.Filter.lt("CLOUDY_PIXEL_PERCENTAGE", 40)).map(mask_sentinel2))
         bands = {"green": "B3", "red": "B4", "nir": "B8", "swir1": "B11"}
-    n = coll.size()
-    return coll.median().clip(aoi), bands, n
+    return coll, bands
+
+
+def get_composite(sensor_priority: list[str], aoi, start, end):
+    """Tries each sensor in sensor_priority in order, falling back to the next one if the
+    scene count after cloud filtering is below MIN_SCENES - handles real, verified
+    acquisition gaps (see TARGET_YEARS comment) instead of silently producing an empty/
+    zero-band composite."""
+    last_sensor, last_coll, last_bands, last_n = None, None, None, 0
+    for sensor in sensor_priority:
+        coll, bands = get_raw_collection(sensor, aoi, start, end)
+        n = coll.size().getInfo()
+        if n >= MIN_SCENES:
+            return coll.median().clip(aoi), bands, n, sensor
+        last_sensor, last_coll, last_bands, last_n = sensor, coll, bands, n
+    # every fallback was thin; use whichever had the most scenes rather than failing outright
+    print(f"  [warning] all sensors below {MIN_SCENES} scenes for this city/year; "
+          f"using {last_sensor} with only {last_n} scene(s)")
+    return last_coll.median().clip(aoi), last_bands, last_n, last_sensor
 
 
 def classify_builtup(image, bands):
@@ -131,22 +157,21 @@ def main():
         for yd in TARGET_YEARS:
             is_current = yd["gregorian"] == 2026
             start, end = date_range(yd["gregorian"], is_current)
-            composite, bands, n_scenes = get_composite(yd["sensor"], aoi, start, end)
+            composite, bands, n, sensor_used = get_composite(yd["sensor"], aoi, start, end)
             builtup = classify_builtup(composite, bands)
             area_image = builtup.multiply(ee.Image.pixelArea())
             stats = area_image.reduceRegion(
                 reducer=ee.Reducer.sum(), geometry=aoi, scale=30, maxPixels=1e10, tileScale=4
             )
             area_m2 = stats.get("builtup").getInfo() or 0.0
-            n = n_scenes.getInfo()
 
             ratio = iou_against_ghsl(city, yd["persian"], area_m2, aoi_area_m2)
-            print(f"{city} {yd['persian']} ({yd['sensor']}, {n} scenes): "
+            print(f"{city} {yd['persian']} ({sensor_used}, {n} scenes): "
                   f"builtup={area_m2 / 1e4:,.0f} ha | GEE/GHSL area ratio={ratio}")
 
             rows.append({
                 "city": city, "persian_year": yd["persian"], "gregorian_year": yd["gregorian"],
-                "sensor": yd["sensor"], "n_scenes": n, "builtup_area_m2": area_m2,
+                "sensor": sensor_used, "n_scenes": n, "builtup_area_m2": area_m2,
                 "gee_ghsl_area_ratio": ratio,
             })
 

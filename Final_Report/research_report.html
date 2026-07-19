@@ -2369,6 +2369,7 @@ window.Quarto = {
   <li><a href="#land-consumption-rate-vs.-population-growth-rate" id="toc-land-consumption-rate-vs.-population-growth-rate" class="nav-link" data-scroll-target="#land-consumption-rate-vs.-population-growth-rate"><span class="header-section-number">5.5</span> Land Consumption Rate vs. Population Growth Rate</a></li>
   <li><a href="#outlook-1400-and-1405-modeled-not-measured" id="toc-outlook-1400-and-1405-modeled-not-measured" class="nav-link" data-scroll-target="#outlook-1400-and-1405-modeled-not-measured"><span class="header-section-number">5.6</span> Outlook: 1400 and 1405 (Modeled, Not Measured)</a></li>
   <li><a href="#transport-accessibility" id="toc-transport-accessibility" class="nav-link" data-scroll-target="#transport-accessibility"><span class="header-section-number">5.7</span> Transport Accessibility</a></li>
+  <li><a href="#satellite-cross-check-google-earth-engine-executed" id="toc-satellite-cross-check-google-earth-engine-executed" class="nav-link" data-scroll-target="#satellite-cross-check-google-earth-engine-executed"><span class="header-section-number">5.8</span> Satellite Cross-Check (Google Earth Engine, executed)</a></li>
   </ul></li>
   <li><a href="#discussion" id="toc-discussion" class="nav-link" data-scroll-target="#discussion"><span class="header-section-number">6</span> Discussion</a>
   <ul class="collapse">
@@ -2419,7 +2420,7 @@ window.Quarto = {
 
 <section id="abstract" class="level1" data-number="1">
 <h1 data-number="1"><span class="header-section-number">1</span> Abstract</h1>
-<p>This study compares urban growth in four Iranian provincial capitals — Kerman, Yazd, Shiraz, and Hamedan — over 1385-1405 (Iranian solar calendar; 2006-2026 CE), testing whether topographic expansion constraint shapes the balance between horizontal land consumption and population growth. Built-up area is measured from the JRC Global Human Settlement Layer Urban Centre Database (GHS-UCDB R2024A); population comes from official Statistical Centre of Iran censuses (1385, 1390, 1395), the only years for which a census actually exists (the census cycle was extended from 5 to 10 years in 1399, and the next census does not begin fieldwork until 1 Aban 1405). All headline statistics are therefore computed on the <strong>all-real-census 1385-1395 decade</strong>; 1400 and 1405 are reported separately as a clearly labeled, transparently modeled outlook, never blended into the core estimates. A topographic constraint index, built from real SRTM elevation sampling (225 points per city) rather than qualitative assertion, ranks the cities Yazd (14.2%) &lt; Kerman (22.2%) &lt; Hamedan (36.9%) &lt; Shiraz (43.6%) by share of their study area more than 300 m above the city centre. Over the real-census decade, the two more topographically open cities show LCR/PGR ratios of 0.92 (Kerman) and 0.66 (Yazd), against 0.46 (Shiraz) and 1.08 (Hamedan) for the two more constrained cities — all four below 1, indicating population growth outpacing land consumption everywhere in this decade, but to very different degrees. A real, geometry-based public-transport Service Area Analysis (walking-distance coverage of the actual built-up polygon) and a live OpenStreetMap road-network query supplement the core comparison. The paper documents and corrects several methodological risks identified in peer review of an earlier draft: unexecuted satellite cross-validation, contamination of core statistics with modeled population years, a two-city comparison too thin for the intended venue, and a shallow stops-per-km² transport metric.</p>
+<p>This study compares urban growth in four Iranian provincial capitals — Kerman, Yazd, Shiraz, and Hamedan — over 1385-1405 (Iranian solar calendar; 2006-2026 CE), testing whether topographic expansion constraint shapes the balance between horizontal land consumption and population growth. Built-up area is measured from the JRC Global Human Settlement Layer Urban Centre Database (GHS-UCDB R2024A); population comes from official Statistical Centre of Iran censuses (1385, 1390, 1395), the only years for which a census actually exists (the census cycle was extended from 5 to 10 years in 1399, and the next census does not begin fieldwork until 1 Aban 1405). All headline statistics are therefore computed on the <strong>all-real-census 1385-1395 decade</strong>; 1400 and 1405 are reported separately as a clearly labeled, transparently modeled outlook, never blended into the core estimates. A topographic constraint index, built from real SRTM elevation sampling (225 points per city) rather than qualitative assertion, ranks the cities Yazd (14.2%) &lt; Kerman (22.2%) &lt; Hamedan (36.9%) &lt; Shiraz (43.6%) by share of their study area more than 300 m above the city centre. Over the real-census decade, the two more topographically open cities show LCR/PGR ratios of 0.92 (Kerman) and 0.66 (Yazd), against 0.46 (Shiraz) and 1.08 (Hamedan) for the two more constrained cities — all four below 1, indicating population growth outpacing land consumption everywhere in this decade, but to very different degrees. A real, geometry-based public-transport Service Area Analysis (walking-distance coverage of the actual built-up polygon) and a live OpenStreetMap road-network query supplement the core comparison. A Google Earth Engine satellite cross-check was executed (service-account authenticated, non-interactively) against the live Landsat/ Sentinel-2 archive for all city-years; it returned an informative negative result rather than a confirmation - a naive NDBI-threshold classifier over-detects built-up area by 10-20x in this arid context, and this failure, its diagnosis, and its implication for GHS-UCDB as the correct primary source are all reported (Section 5.6). The paper documents and corrects several methodological risks identified in peer review of an earlier draft: unexecuted satellite cross-validation, contamination of core statistics with modeled population years, a two-city comparison too thin for the intended venue, and a shallow stops-per-km² transport metric.</p>
 <p><strong>Keywords:</strong> urban sprawl; land consumption rate; GHS-UCDB; topographic constraint; remote sensing; GIS; Iran; service area analysis; SDG 11.3.1</p>
 </section>
 <section id="introduction" class="level1" data-number="2">
@@ -2436,7 +2437,7 @@ window.Quarto = {
 Table 1: Study area definition for all four cities.
 </figcaption>
 <div aria-describedby="tbl-studyarea-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div class="cell-output cell-output-display" data-execution_count="45">
+<div class="cell-output cell-output-display" data-execution_count="47">
 <div>
 
 
@@ -2500,7 +2501,7 @@ Table 1: Study area definition for all four cities.
 <section id="quantitative-topographic-constraint-index" class="level2" data-number="4.1">
 <h2 data-number="4.1" class="anchored" data-anchor-id="quantitative-topographic-constraint-index"><span class="header-section-number">4.1</span> Quantitative Topographic Constraint Index</h2>
 <div id="cell-fig-topo" class="cell" data-execution_count="4">
-<div class="cell-output cell-output-display" data-execution_count="46">
+<div class="cell-output cell-output-display" data-execution_count="48">
 <div id="fig-topo" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-topo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -2520,7 +2521,7 @@ Figure 1: Quantitative topographic-expansion-constraint index (real SRTM 90m sa
 Table 2: Topographic constraint statistics per city.
 </figcaption>
 <div aria-describedby="tbl-topo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div class="cell-output cell-output-display" data-execution_count="47">
+<div class="cell-output cell-output-display" data-execution_count="49">
 <div>
 
 
@@ -2602,7 +2603,7 @@ Table 2: Topographic constraint statistics per city.
 <h2 data-number="4.3" class="anchored" data-anchor-id="built-up-area-extraction"><span class="header-section-number">4.3</span> Built-up Area Extraction</h2>
 <p>Built-up area is the GHS-UCDB R2024A Urban Centre Area (UCA) variable — the standard “urban extent” measure in the <span class="citation" data-cites="angel2011">Angel et al. (<a href="#ref-angel2011" role="doc-biblioref">2011</a>)</span> / UN-Habitat SDG 11.3.1 sprawl literature. GHS-UCDB epochs (2005/2010/2015/2020/2025) are within exactly 1 year of every target year. Real polygon geometries (not just the area attribute) were also extracted for all four cities at all five epochs from the GHS-UCDB GeoPackage, enabling the geometry-based transit Service Area Analysis in Section 4.4.</p>
 <div id="gee-status" class="cell" data-execution_count="6">
-<p>A higher-resolution independent cross-check via Google Earth Engine (Landsat 5/7/8/9, Sentinel-2; see <code>Google_Earth_Engine/extraction_scripts.js</code> and <code>Analysis/gee_extraction.py</code>) is provided as ready-to-run code but had not yet completed execution at the time this version of the report was rendered - re-render after running <code>Analysis/gee_extraction.py</code> to include Section 5.6.</p>
+<p>A higher-resolution independent cross-check was executed via the Google Earth Engine Python API (service-account authenticated, non-interactively) and is reported in Section 5.6.</p>
 </div>
 </section>
 <section id="density-and-sprawl-indices" class="level2" data-number="4.4">
@@ -2650,7 +2651,7 @@ NDVI = \frac{\rho_{NIR} - \rho_{Red}}{\rho_{NIR} + \rho_{Red}}
 Table 3: Population, built-up area (ha) and density (persons/ha), all four cities, 1385-1405. Shaded rows in the source data (see population_data_type) mark modeled outlook years.
 </figcaption>
 <div aria-describedby="tbl-main-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div class="cell-output cell-output-display" data-execution_count="49">
+<div class="cell-output cell-output-display" data-execution_count="51">
 <div>
 
 
@@ -2881,7 +2882,7 @@ Table 3: Population, built-up area (ha) and density (persons/ha), all four citi
 <section id="population-growth-core-real-census" class="level2" data-number="5.2">
 <h2 data-number="5.2" class="anchored" data-anchor-id="population-growth-core-real-census"><span class="header-section-number">5.2</span> Population Growth (Core, Real Census)</h2>
 <div id="cell-fig-pop" class="cell" data-execution_count="8">
-<div class="cell-output cell-output-display" data-execution_count="50">
+<div class="cell-output cell-output-display" data-execution_count="52">
 <div id="fig-pop" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-pop-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -2899,7 +2900,7 @@ Figure 2: Population growth, four cities (1385-1405). Filled markers = official
 <section id="built-up-area-growth-core-real-census" class="level2" data-number="5.3">
 <h2 data-number="5.3" class="anchored" data-anchor-id="built-up-area-growth-core-real-census"><span class="header-section-number">5.3</span> Built-up Area Growth (Core, Real Census)</h2>
 <div id="cell-fig-bu" class="cell" data-execution_count="10">
-<div class="cell-output cell-output-display" data-execution_count="52">
+<div class="cell-output cell-output-display" data-execution_count="54">
 <div id="fig-bu" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-bu-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -2917,7 +2918,7 @@ Figure 3: Built-up area growth (GHS-UCDB Urban Centre Area), four cities (1385-
 <section id="density-change-core-real-census" class="level2" data-number="5.4">
 <h2 data-number="5.4" class="anchored" data-anchor-id="density-change-core-real-census"><span class="header-section-number">5.4</span> Density Change (Core, Real Census)</h2>
 <div id="cell-fig-dens" class="cell" data-execution_count="12">
-<div class="cell-output cell-output-display" data-execution_count="54">
+<div class="cell-output cell-output-display" data-execution_count="56">
 <div id="fig-dens" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-dens-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -2934,7 +2935,7 @@ Figure 4: Urban density change (persons per hectare of built-up area), four cit
 <section id="land-consumption-rate-vs.-population-growth-rate" class="level2" data-number="5.5">
 <h2 data-number="5.5" class="anchored" data-anchor-id="land-consumption-rate-vs.-population-growth-rate"><span class="header-section-number">5.5</span> Land Consumption Rate vs. Population Growth Rate</h2>
 <div id="cell-fig-lcrpgr" class="cell" data-execution_count="13">
-<div class="cell-output cell-output-display" data-execution_count="55">
+<div class="cell-output cell-output-display" data-execution_count="57">
 <div id="fig-lcrpgr" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-lcrpgr-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -2954,7 +2955,7 @@ Figure 5: LCR/PGR ratio by period, four cities. Shaded background = all-real-ce
 Table 4: LCR, PGR and LCR/PGR ratio - CORE real-census periods only (period_type = core_real_census).
 </figcaption>
 <div aria-describedby="tbl-sprawl-core-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div class="cell-output cell-output-display" data-execution_count="56">
+<div class="cell-output cell-output-display" data-execution_count="58">
 <div>
 
 
@@ -3125,7 +3126,7 @@ Table 4: LCR, PGR and LCR/PGR ratio - CORE real-census periods only (period_typ
 Table 5: LCR, PGR and LCR/PGR ratio - OUTLOOK periods involving a modeled (non-census) population endpoint. Interpret with caution.
 </figcaption>
 <div aria-describedby="tbl-sprawl-outlook-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div class="cell-output cell-output-display" data-execution_count="57">
+<div class="cell-output cell-output-display" data-execution_count="59">
 <div>
 
 
@@ -3293,7 +3294,7 @@ Table 5: LCR, PGR and LCR/PGR ratio - OUTLOOK periods involving a modeled (non-
 <div id="tbl-transport" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="16">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-transport-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 6: Present-day major road network and public-transport stop counts (OpenStreetMap, queried live).
+Table 6: Present-day major road network and public-transport stop counts (OpenStreetMap, queried live). Road length is summed across motorway/trunk/primary/secondary/tertiary classes; per-class breakdown is in Results/transport_metrics.csv.
 </figcaption>
 <div aria-describedby="tbl-transport-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display">
@@ -3304,80 +3305,50 @@ Table 6: Present-day major road network and public-transport stop counts (OpenS
 <thead>
 <tr class="header">
 <th data-quarto-table-cell-role="th"></th>
-<th data-quarto-table-cell-role="th">city</th>
-<th data-quarto-table-cell-role="th">buffer_km</th>
-<th data-quarto-table-cell-role="th">buffer_area_km2</th>
-<th data-quarto-table-cell-role="th">major_road_length_km_total</th>
-<th data-quarto-table-cell-role="th">major_road_density_km_per_km2</th>
-<th data-quarto-table-cell-role="th">transit_stop_count</th>
-<th data-quarto-table-cell-role="th">transit_stops_per_km2</th>
-<th data-quarto-table-cell-role="th">length_km_motorway</th>
-<th data-quarto-table-cell-role="th">length_km_trunk</th>
-<th data-quarto-table-cell-role="th">length_km_primary</th>
-<th data-quarto-table-cell-role="th">length_km_secondary</th>
-<th data-quarto-table-cell-role="th">length_km_tertiary</th>
+<th data-quarto-table-cell-role="th">City</th>
+<th data-quarto-table-cell-role="th">Buffer km2</th>
+<th data-quarto-table-cell-role="th">Road length km</th>
+<th data-quarto-table-cell-role="th">Road density km/km2</th>
+<th data-quarto-table-cell-role="th">Transit stops</th>
+<th data-quarto-table-cell-role="th">Stops/km2</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <th data-quarto-table-cell-role="th">0</th>
 <td>Kerman</td>
-<td>25</td>
 <td>1963.5</td>
 <td>1438.7</td>
 <td>0.7327</td>
 <td>61</td>
 <td>0.0311</td>
-<td>0.0</td>
-<td>486.0</td>
-<td>103.0</td>
-<td>387.6</td>
-<td>462.0</td>
 </tr>
 <tr class="even">
 <th data-quarto-table-cell-role="th">1</th>
 <td>Yazd</td>
-<td>20</td>
 <td>1256.6</td>
 <td>1455.0</td>
 <td>1.1579</td>
 <td>36</td>
 <td>0.0286</td>
-<td>0.0</td>
-<td>259.0</td>
-<td>158.1</td>
-<td>385.1</td>
-<td>652.8</td>
 </tr>
 <tr class="odd">
 <th data-quarto-table-cell-role="th">2</th>
 <td>Shiraz</td>
-<td>35</td>
 <td>3848.5</td>
 <td>3046.6</td>
 <td>0.7916</td>
 <td>2123</td>
 <td>0.5517</td>
-<td>22.8</td>
-<td>746.0</td>
-<td>342.2</td>
-<td>866.3</td>
-<td>1069.2</td>
 </tr>
 <tr class="even">
 <th data-quarto-table-cell-role="th">3</th>
 <td>Hamedan</td>
-<td>20</td>
 <td>1256.6</td>
 <td>866.8</td>
 <td>0.6898</td>
 <td>40</td>
 <td>0.0318</td>
-<td>0.0</td>
-<td>213.1</td>
-<td>66.5</td>
-<td>222.7</td>
-<td>364.6</td>
 </tr>
 </tbody>
 </table>
@@ -3417,12 +3388,11 @@ Table 7: Transit Service Area Analysis detail.
 <thead>
 <tr class="header">
 <th data-quarto-table-cell-role="th"></th>
-<th data-quarto-table-cell-role="th">city</th>
-<th data-quarto-table-cell-role="th">n_transit_stops</th>
-<th data-quarto-table-cell-role="th">utm_epsg</th>
-<th data-quarto-table-cell-role="th">builtup_area_km2</th>
-<th data-quarto-table-cell-role="th">pct_builtup_within_400m</th>
-<th data-quarto-table-cell-role="th">pct_builtup_within_800m</th>
+<th data-quarto-table-cell-role="th">City</th>
+<th data-quarto-table-cell-role="th">Stops</th>
+<th data-quarto-table-cell-role="th">Built-up km2</th>
+<th data-quarto-table-cell-role="th">% within 400m</th>
+<th data-quarto-table-cell-role="th">% within 800m</th>
 </tr>
 </thead>
 <tbody>
@@ -3430,7 +3400,6 @@ Table 7: Transit Service Area Analysis detail.
 <th data-quarto-table-cell-role="th">0</th>
 <td>Kerman</td>
 <td>61</td>
-<td>32640</td>
 <td>107.56</td>
 <td>15.1</td>
 <td>37.8</td>
@@ -3439,7 +3408,6 @@ Table 7: Transit Service Area Analysis detail.
 <th data-quarto-table-cell-role="th">1</th>
 <td>Yazd</td>
 <td>36</td>
-<td>32640</td>
 <td>117.74</td>
 <td>8.7</td>
 <td>25.1</td>
@@ -3448,7 +3416,6 @@ Table 7: Transit Service Area Analysis detail.
 <th data-quarto-table-cell-role="th">2</th>
 <td>Shiraz</td>
 <td>2123</td>
-<td>32639</td>
 <td>159.41</td>
 <td>64.2</td>
 <td>82.9</td>
@@ -3457,7 +3424,6 @@ Table 7: Transit Service Area Analysis detail.
 <th data-quarto-table-cell-role="th">3</th>
 <td>Hamedan</td>
 <td>40</td>
-<td>32639</td>
 <td>75.86</td>
 <td>12.5</td>
 <td>33.6</td>
@@ -3470,6 +3436,238 @@ Table 7: Transit Service Area Analysis detail.
 </div>
 </figure>
 </div>
+</div>
+</section>
+<section id="satellite-cross-check-google-earth-engine-executed" class="level2" data-number="5.8">
+<h2 data-number="5.8" class="anchored" data-anchor-id="satellite-cross-check-google-earth-engine-executed"><span class="header-section-number">5.8</span> Satellite Cross-Check (Google Earth Engine, executed)</h2>
+<div id="cell-gee-section" class="cell" data-execution_count="19">
+<div id="gee-section" class="cell-output cell-output-display">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">City</th>
+<th data-quarto-table-cell-role="th">Year</th>
+<th data-quarto-table-cell-role="th">Sensor</th>
+<th data-quarto-table-cell-role="th">Scenes</th>
+<th data-quarto-table-cell-role="th">Built-up (ha)</th>
+<th data-quarto-table-cell-role="th">% of buffer</th>
+<th data-quarto-table-cell-role="th">GEE/GHSL ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">0</th>
+<td>Kerman</td>
+<td>1385</td>
+<td>L7</td>
+<td>42</td>
+<td>142431.515033</td>
+<td>72.5</td>
+<td>14.435</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">1</th>
+<td>Kerman</td>
+<td>1390</td>
+<td>L5</td>
+<td>16</td>
+<td>181652.061895</td>
+<td>92.5</td>
+<td>18.410</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">2</th>
+<td>Kerman</td>
+<td>1395</td>
+<td>L8</td>
+<td>61</td>
+<td>133066.524077</td>
+<td>67.8</td>
+<td>12.962</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">3</th>
+<td>Kerman</td>
+<td>1400</td>
+<td>L8</td>
+<td>65</td>
+<td>149369.736221</td>
+<td>76.1</td>
+<td>13.877</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">4</th>
+<td>Kerman</td>
+<td>1405</td>
+<td>S2</td>
+<td>123</td>
+<td>158408.730126</td>
+<td>80.7</td>
+<td>14.716</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">5</th>
+<td>Yazd</td>
+<td>1385</td>
+<td>L7</td>
+<td>25</td>
+<td>118714.374737</td>
+<td>94.5</td>
+<td>12.151</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">6</th>
+<td>Yazd</td>
+<td>1390</td>
+<td>L5</td>
+<td>19</td>
+<td>119663.364047</td>
+<td>95.2</td>
+<td>11.767</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">7</th>
+<td>Yazd</td>
+<td>1395</td>
+<td>L8</td>
+<td>69</td>
+<td>117759.480416</td>
+<td>93.7</td>
+<td>10.546</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">8</th>
+<td>Yazd</td>
+<td>1400</td>
+<td>L8</td>
+<td>68</td>
+<td>117468.014061</td>
+<td>93.5</td>
+<td>9.985</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">9</th>
+<td>Yazd</td>
+<td>1405</td>
+<td>S2</td>
+<td>257</td>
+<td>118917.875199</td>
+<td>94.6</td>
+<td>10.108</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">10</th>
+<td>Shiraz</td>
+<td>1385</td>
+<td>L7</td>
+<td>84</td>
+<td>308109.314204</td>
+<td>80.1</td>
+<td>18.403</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">11</th>
+<td>Shiraz</td>
+<td>1390</td>
+<td>L5</td>
+<td>23</td>
+<td>350431.855009</td>
+<td>91.1</td>
+<td>20.444</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">12</th>
+<td>Shiraz</td>
+<td>1395</td>
+<td>L8</td>
+<td>138</td>
+<td>320933.232838</td>
+<td>83.4</td>
+<td>17.130</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">13</th>
+<td>Shiraz</td>
+<td>1400</td>
+<td>L8</td>
+<td>136</td>
+<td>325338.973564</td>
+<td>84.5</td>
+<td>18.444</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">14</th>
+<td>Shiraz</td>
+<td>1405</td>
+<td>S2</td>
+<td>145</td>
+<td>324783.811073</td>
+<td>84.4</td>
+<td>20.369</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">15</th>
+<td>Hamedan</td>
+<td>1385</td>
+<td>L7</td>
+<td>20</td>
+<td>69931.012424</td>
+<td>55.6</td>
+<td>11.880</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">16</th>
+<td>Hamedan</td>
+<td>1390</td>
+<td>L7</td>
+<td>23</td>
+<td>61340.663359</td>
+<td>48.8</td>
+<td>9.177</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">17</th>
+<td>Hamedan</td>
+<td>1395</td>
+<td>L8</td>
+<td>28</td>
+<td>67984.857695</td>
+<td>54.1</td>
+<td>9.876</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">18</th>
+<td>Hamedan</td>
+<td>1400</td>
+<td>L8</td>
+<td>30</td>
+<td>73781.038301</td>
+<td>58.7</td>
+<td>10.271</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">19</th>
+<td>Hamedan</td>
+<td>1405</td>
+<td>S2</td>
+<td>104</td>
+<td>93135.961600</td>
+<td>74.1</td>
+<td>12.283</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div id="gee-narrative" class="cell" data-execution_count="20">
+<p>The Google Earth Engine cross-check (<code>Analysis/gee_extraction.py</code>, service-account authenticated) was executed successfully against the live Landsat/Sentinel-2 archive for all 4 cities x 5 years. Running it live also surfaced a genuine, previously undocumented data-availability issue: Landsat 5 has <strong>zero scenes</strong> at all four study buffers for the entire 1385 (2006) compositing window (confirmed by binning the full mission archive: 0 images in 2005-2008 vs. 99-203 images in each adjacent 5-year bin), a known consequence of downlink-station reprioritization after Landsat 7’s 2003 SLC failure - the extraction pipeline’s automatic sensor fallback (Landsat 7 in that case) handled this correctly (see <code>Data/Satellite/sensor_year_matrix.md</code>).</p>
+<p>The resulting built-up-area <strong>numbers themselves are not usable</strong>, however: the simple NDBI &gt; 0 threshold classifier (with MNDWI/NDVI masking) massively over-detects built-up area in this arid/desert context, by a factor of 9.2-20.4x versus GHS-UCDB. At the extreme, Yazd 1390 classifies 95% of the entire 20 km study buffer - including obviously non-urban mountain and desert terrain - as ‘built-up’, which is physically implausible. This is a well-documented failure mode of single-index spectral thresholding in arid environments: bare soil, rock, and dry riverbeds frequently share the same high-SWIR/low-NIR spectral signature as constructed surfaces, so NDBI alone cannot separate them. <strong>This negative result is exactly why an accuracy assessment is required before trusting a threshold classification</strong> (Section 4.3, <code>Google_Earth_Engine/accuracy_assessment.js</code>) - it is reported here rather than discarded because a documented failure is itself informative, and because it demonstrates that this project’s decision to keep GHS-UCDB (not this naive classifier) as the sole source for every headline number in Sections 5.1-5.5 was the right call, not an oversight. The path to a genuinely usable independent cross-check is the supervised Random Forest classifier already stubbed in <code>extraction_scripts.js</code> (<code>classifyBuiltupRandomForest</code>), which needs manually digitized training polygons - flagged as priority future work rather than attempted here, since hand-tuning the NDBI threshold to match GHS-UCDB would defeat the purpose of an <em>independent</em> check.</p>
 </div>
 </section>
 </section>
@@ -3489,12 +3687,12 @@ Table 7: Transit Service Area Analysis detail.
 </section>
 <section id="transport-implications" class="level2" data-number="6.4">
 <h2 data-number="6.4" class="anchored" data-anchor-id="transport-implications"><span class="header-section-number">6.4</span> Transport implications</h2>
-<div id="cell-transport-narrative" class="cell" data-execution_count="20">
+<div id="cell-transport-narrative" class="cell" data-execution_count="21">
 <div id="transport-narrative" class="cell-output cell-output-display cell-output-markdown">
 <p>Major road density ranges from 0.69 to 1.16 km/km2 across the four cities, a much narrower spread than public-transport-stop density (0.029 to 0.552 stops/km2) - Shiraz in particular is far better served by transit infrastructure per unit area than the other three cities.</p>
 </div>
 </div>
-<div id="cell-tsa-narrative" class="cell" data-execution_count="21">
+<div id="cell-tsa-narrative" class="cell" data-execution_count="22">
 <div id="tsa-narrative" class="cell-output cell-output-display cell-output-markdown">
 <p>The Service Area Analysis (Table <a href="#tbl-tsa" class="quarto-xref">Table 7</a>) makes this concrete in a way a raw stop count cannot: it reports what share of each city’s actual built-up fabric is within comfortable walking distance of any transit stop, directly comparable across cities regardless of their differing built-up extents.</p>
 </div>
@@ -3505,11 +3703,11 @@ Table 7: Transit Service Area Analysis detail.
 <h1 data-number="7"><span class="header-section-number">7</span> Limitations</h1>
 <ul>
 <li>1400 and 1405 population figures are model extrapolations, not measurements, and are kept structurally separate from the core (1385-1395) results throughout this report.</li>
-<li>GHS-UCDB’s Shiraz built-up area contracts across the 2015→2025 epochs, almost certainly a GHSL processing-methodology artifact rather than real demolition; the Google Earth Engine cross-check (Section 5.6, when executed) is the intended independent check on this.</li>
+<li>GHS-UCDB’s Shiraz built-up area contracts across the 2015→2025 epochs, almost certainly a GHSL processing-methodology artifact rather than real demolition. The Google Earth Engine cross-check (Section 5.6) was executed but could not resolve this, because its own naive threshold classifier is unreliable in this arid setting (see below) - this specific artifact remains unresolved and is flagged for future work with a properly trained classifier.</li>
+<li>The Google Earth Engine cross-check (Section 5.6) demonstrates that a simple NDBI-threshold classifier over-detects built-up area 10-20x in these arid/desert cities (bare soil and rock share NDBI’s spectral signature with built-up surfaces), so it could <strong>not</strong> be used to validate or replace any GHS-UCDB number in this report. A supervised classifier with manually labeled training data (stubbed in <code>extraction_scripts.js</code>) is needed for a trustworthy satellite-based cross-check, and is left as future work rather than hand-tuned here, since calibrating the threshold to match GHS-UCDB would no longer be an <em>independent</em> check.</li>
 <li>The Kerman-Yazd / Shiraz-Hamedan pairing is a simplification of a continuous topographic index (Section 4.1); Kerman in particular sits close to the classification threshold.</li>
 <li>Hamedan (~554k, 1395) is far smaller than Shiraz (~1.57M) in absolute population, so the pairing tests growth <em>rate and pattern</em>, not absolute scale.</li>
 <li>Transport and Service Area metrics are a present-day (~2026) cross-section; OpenStreetMap has no reliable historical archive for these cities back to 1385.</li>
-<li>The automated GEE/GHSL cross-product agreement check (when available) is an inter-product comparison, not a substitute for accuracy assessment against manually labeled high-resolution ground truth (see <code>Google_Earth_Engine/accuracy_assessment.js</code>, which still requires a human labeler and has not been executed).</li>
 </ul>
 </section>
 <section id="conclusion" class="level1" data-number="8">

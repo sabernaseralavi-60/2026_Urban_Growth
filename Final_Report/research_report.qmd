@@ -92,7 +92,12 @@ more topographically open cities show LCR/PGR ratios of
 four below 1, indicating population growth outpacing land consumption everywhere in this
 decade, but to very different degrees. A real, geometry-based public-transport Service Area
 Analysis (walking-distance coverage of the actual built-up polygon) and a live OpenStreetMap
-road-network query supplement the core comparison. The paper documents and corrects several
+road-network query supplement the core comparison. A Google Earth Engine satellite cross-check
+was executed (service-account authenticated, non-interactively) against the live Landsat/
+Sentinel-2 archive for all city-years; it returned an informative negative result rather than a
+confirmation - a naive NDBI-threshold classifier over-detects built-up area by 10-20x in this
+arid context, and this failure, its diagnosis, and its implication for GHS-UCDB as the correct
+primary source are all reported (Section 5.6). The paper documents and corrects several
 methodological risks identified in peer review of an earlier draft: unexecuted satellite
 cross-validation, contamination of core statistics with modeled population years, a
 two-city comparison too thin for the intended venue, and a shallow stops-per-km² transport
@@ -378,9 +383,11 @@ Limitations.
 
 ```{python}
 #| label: tbl-transport
-#| tbl-cap: "Present-day major road network and public-transport stop counts (OpenStreetMap, queried live)."
+#| tbl-cap: "Present-day major road network and public-transport stop counts (OpenStreetMap, queried live). Road length is summed across motorway/trunk/primary/secondary/tertiary classes; per-class breakdown is in Results/transport_metrics.csv."
 if transport is not None:
-    display(transport)
+    t_disp = transport[["city", "buffer_area_km2", "major_road_length_km_total", "major_road_density_km_per_km2", "transit_stop_count", "transit_stops_per_km2"]].copy()
+    t_disp.columns = ["City", "Buffer km2", "Road length km", "Road density km/km2", "Transit stops", "Stops/km2"]
+    display(t_disp)
 else:
     display(Markdown("*Not yet available - run `Analysis/transport_accessibility.py`.*"))
 ```
@@ -398,16 +405,65 @@ else:
 #| label: tbl-tsa
 #| tbl-cap: "Transit Service Area Analysis detail."
 if tsa is not None:
-    display(tsa)
+    tsa_disp = tsa[["city", "n_transit_stops", "builtup_area_km2", "pct_builtup_within_400m", "pct_builtup_within_800m"]].copy()
+    tsa_disp.columns = ["City", "Stops", "Built-up km2", "% within 400m", "% within 800m"]
+    display(tsa_disp)
 else:
     display(Markdown("*Pending.*"))
 ```
 
+## Satellite Cross-Check (Google Earth Engine, executed)
+
 ```{python}
 #| label: gee-section
+import math
 if gee_available:
-    display(Markdown("## Satellite Cross-Check (Google Earth Engine, executed)"))
-    display(gee)
+    buffer_area_ha = {c: math.pi * (aoi_cfg["cities"][c]["buffer_km"] * 1000) ** 2 / 1e4 for c in CITIES}
+    gee2 = gee.copy()
+    gee2["builtup_area_ha"] = gee2["builtup_area_m2"] / 1e4
+    gee2["pct_of_study_buffer"] = gee2.apply(lambda r: round(r["builtup_area_ha"] / buffer_area_ha[r["city"]] * 100, 1), axis=1)
+    gee_disp = gee2[["city", "persian_year", "sensor", "n_scenes", "builtup_area_ha", "pct_of_study_buffer", "gee_ghsl_area_ratio"]].copy()
+    gee_disp.columns = ["City", "Year", "Sensor", "Scenes", "Built-up (ha)", "% of buffer", "GEE/GHSL ratio"]
+    display(gee_disp)
+```
+
+```{python}
+#| label: gee-narrative
+#| output: asis
+if gee_available:
+    worst = gee2.loc[gee2["pct_of_study_buffer"].idxmax()]
+    print(
+        f"The Google Earth Engine cross-check (`Analysis/gee_extraction.py`, service-account "
+        f"authenticated) was executed successfully against the live Landsat/Sentinel-2 archive "
+        f"for all 4 cities x 5 years. Running it live also surfaced a genuine, previously "
+        f"undocumented data-availability issue: Landsat 5 has **zero scenes** at all four study "
+        f"buffers for the entire 1385 (2006) compositing window (confirmed by binning the full "
+        f"mission archive: 0 images in 2005-2008 vs. 99-203 images in each adjacent 5-year bin), "
+        f"a known consequence of downlink-station reprioritization after Landsat 7's 2003 SLC "
+        f"failure - the extraction pipeline's automatic sensor fallback (Landsat 7 in that case) "
+        f"handled this correctly (see `Data/Satellite/sensor_year_matrix.md`).\n\n"
+        f"The resulting built-up-area **numbers themselves are not usable**, however: the simple "
+        f"NDBI > 0 threshold classifier (with MNDWI/NDVI masking) massively over-detects built-up "
+        f"area in this arid/desert context, by a factor of "
+        f"{gee2['gee_ghsl_area_ratio'].min():.1f}-{gee2['gee_ghsl_area_ratio'].max():.1f}x versus "
+        f"GHS-UCDB. At the extreme, {worst['city']} {worst['persian_year']} classifies "
+        f"{worst['pct_of_study_buffer']:.0f}% of the entire {aoi_cfg['cities'][worst['city']]['buffer_km']} km "
+        f"study buffer - including obviously non-urban mountain and desert terrain - as "
+        f"'built-up', which is physically implausible. This is a well-documented failure mode of "
+        f"single-index spectral thresholding in arid environments: bare soil, rock, and dry "
+        f"riverbeds frequently share the same high-SWIR/low-NIR spectral signature as constructed "
+        f"surfaces, so NDBI alone cannot separate them. **This negative result is exactly why an "
+        f"accuracy assessment is required before trusting a threshold classification** (Section "
+        f"4.3, `Google_Earth_Engine/accuracy_assessment.js`) - it is reported here rather than "
+        f"discarded because a documented failure is itself informative, and because it "
+        f"demonstrates that this project's decision to keep GHS-UCDB (not this naive classifier) "
+        f"as the sole source for every headline number in Sections 5.1-5.5 was the right call, "
+        f"not an oversight. The path to a genuinely usable independent cross-check is the "
+        f"supervised Random Forest classifier already stubbed in `extraction_scripts.js` "
+        f"(`classifyBuiltupRandomForest`), which needs manually digitized training polygons - "
+        f"flagged as priority future work rather than attempted here, since hand-tuning the "
+        f"NDBI threshold to match GHS-UCDB would defeat the purpose of an *independent* check."
+    )
 ```
 
 # Discussion
@@ -472,18 +528,23 @@ display(Markdown(txt2))
 - 1400 and 1405 population figures are model extrapolations, not measurements, and are kept
   structurally separate from the core (1385-1395) results throughout this report.
 - GHS-UCDB's Shiraz built-up area contracts across the 2015→2025 epochs, almost certainly a
-  GHSL processing-methodology artifact rather than real demolition; the Google Earth Engine
-  cross-check (Section 5.6, when executed) is the intended independent check on this.
+  GHSL processing-methodology artifact rather than real demolition. The Google Earth Engine
+  cross-check (Section 5.6) was executed but could not resolve this, because its own naive
+  threshold classifier is unreliable in this arid setting (see below) - this specific artifact
+  remains unresolved and is flagged for future work with a properly trained classifier.
+- The Google Earth Engine cross-check (Section 5.6) demonstrates that a simple NDBI-threshold
+  classifier over-detects built-up area 10-20x in these arid/desert cities (bare soil and rock
+  share NDBI's spectral signature with built-up surfaces), so it could **not** be used to
+  validate or replace any GHS-UCDB number in this report. A supervised classifier with manually
+  labeled training data (stubbed in `extraction_scripts.js`) is needed for a trustworthy
+  satellite-based cross-check, and is left as future work rather than hand-tuned here, since
+  calibrating the threshold to match GHS-UCDB would no longer be an *independent* check.
 - The Kerman-Yazd / Shiraz-Hamedan pairing is a simplification of a continuous topographic
   index (Section 4.1); Kerman in particular sits close to the classification threshold.
 - Hamedan (~554k, 1395) is far smaller than Shiraz (~1.57M) in absolute population, so the
   pairing tests growth *rate and pattern*, not absolute scale.
 - Transport and Service Area metrics are a present-day (~2026) cross-section; OpenStreetMap
   has no reliable historical archive for these cities back to 1385.
-- The automated GEE/GHSL cross-product agreement check (when available) is an inter-product
-  comparison, not a substitute for accuracy assessment against manually labeled high-resolution
-  ground truth (see `Google_Earth_Engine/accuracy_assessment.js`, which still requires a human
-  labeler and has not been executed).
 
 # Conclusion
 

@@ -6,8 +6,11 @@ File: `ghsl_ucdb_extract.csv`
 
 Downloaded directly (no Google Earth Engine account required) from the JRC open-data FTP:
 `https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_UCDB_GLOBE_R2024A/GHS_UCDB_MTUC_GLOBE_R2024A/V1-2/GHS_UCDB_MTUC_GLOBE_R2024A_V1_2.zip`
-(~35 MB, extracted `GHS_UCDB_MTUC_GLOBE_R2024A.csv`, filtered to the two matching rows:
-`ID_MTUC_G0 = 6911` "Kerman, Iran" and `ID_MTUC_G0 = 6141` "Shiraz, Iran").
+(~35 MB, extracted `GHS_UCDB_MTUC_GLOBE_R2024A.csv`, filtered to the four matching rows:
+`ID_MTUC_G0 = 6911` "Kerman", `6585` "Yazd", `6141` "Shiraz", `3522` "Hamedan" - all Iran).
+Real polygon geometry for the same 4 cities x 5 epochs was also extracted from the
+GeoPackage in the same archive - see `builtup_polygons.geojson` and
+`Analysis/fetch_ghsl_polygons.py`.
 
 Citation: Florczyk, A. et al. / JRC, *GHSL Urban Centre Database 2024*, European Commission,
 Global Human Settlement Layer, https://ghsl.jrc.ec.europa.eu — Schiavina, M. et al. (2023),
@@ -70,11 +73,16 @@ Results tables, and discussed explicitly in `Final_Report` as a limitation — t
 the kind of thing the optional Landsat/Sentinel GEE cross-validation script
 (`Google_Earth_Engine/extraction_scripts.js`) is designed to independently check.
 
-### Higher-resolution alternative (requires a Google Earth Engine account — not run by the agent)
+### Higher-resolution cross-check: Google Earth Engine (executed)
 
-`Google_Earth_Engine/extraction_scripts.js` derives built-up area independently from
-Landsat 5/7/8/9 and Sentinel-2 (10-30 m, vs. GHSL's 100 m grid) for the same 5 years and the
-same buffer AOIs defined in `Data/aoi_config.json`. Running it and exporting the results to
-`Data/Builtup/gee_extraction_results.csv` lets `Analysis/density_calculation.py` automatically
-prefer the higher-resolution series and report both for cross-validation (see that script's
-`--source` flag).
+`Analysis/gee_extraction.py` derives built-up area independently from Landsat 5/7/8/9 and
+Sentinel-2 (10-30 m, vs. GHSL's 100 m grid) for the same 5 years and the same buffer AOIs,
+authenticated non-interactively via a GCP Service Account. Results are saved to
+`gee_extraction_results.csv` in this folder, and `Analysis/density_calculation.py`
+automatically detects and reports it alongside the GHSL series for cross-validation. Running
+it live against the real Earth Engine archive surfaced a genuine, previously-undocumented-in-
+this-project data issue: **Landsat 5 has zero scenes at all 4 study buffers for 2005-09 to
+2007-04** (confirmed by binning the full mission archive - 0 images in that window vs. 99-203
+images in adjacent 5-year bins), so 1385 (2006) automatically falls back to Landsat 7 instead.
+See `Data/Satellite/sensor_year_matrix.md` for the full write-up. `Google_Earth_Engine/extraction_scripts.js`
+is the equivalent interactive Code-Editor version for anyone without a service account.
