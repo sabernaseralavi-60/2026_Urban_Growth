@@ -59,13 +59,16 @@ def compute_lcr_pgr(density_table: pd.DataFrame) -> pd.DataFrame:
 
 
 def interpret(ratio: float) -> str:
+    """Short labels by design - the full definition (ratio > 1.15 = sprawl, < 0.85 =
+    densification, in between = balanced) belongs in the table caption once, not repeated
+    in every row, so the interpretation column stays narrow enough to fit a printed page."""
     if ratio is None or np.isnan(ratio):
-        return "undefined (population growth ~0)"
+        return "undefined"
     if ratio > 1.15:
-        return "sprawl: land consumption outpaces population growth"
+        return "sprawl"
     if ratio < 0.85:
-        return "densification: population growth outpaces land consumption"
-    return "balanced growth"
+        return "densification"
+    return "balanced"
 
 
 if __name__ == "__main__":

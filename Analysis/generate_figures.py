@@ -37,7 +37,6 @@ def fig_population(table):
         ax.scatter(est.persian_year, est.population, color=COLORS[city], marker=MARKERS[city], s=55, facecolors="none", zorder=3)
     ax.set_ylabel("Population (persons)")
     ax.set_yscale("log")
-    ax.set_title("Figure 1. Population growth, four Iranian provincial capitals (1385-1405)")
     _style_year_axis(ax, table.persian_year)
     ax.legend(fontsize=8, title="filled=census, open=modeled")
     ax.grid(alpha=0.3, which="both")
@@ -52,7 +51,6 @@ def fig_builtup(table):
         sub = table[table.city == city]
         ax.plot(sub.persian_year, sub.builtup_area_km2_ghsl, color=COLORS[city], marker=MARKERS[city], label=city, linewidth=2)
     ax.set_ylabel("Built-up area, GHS-UCDB Urban Centre Area (km$^2$)")
-    ax.set_title("Figure 2. Built-up area growth, four Iranian provincial capitals (1385-1405)")
     _style_year_axis(ax, table.persian_year)
     ax.legend(fontsize=9)
     ax.grid(alpha=0.3)
@@ -67,7 +65,6 @@ def fig_density(table):
         sub = table[table.city == city]
         ax.plot(sub.persian_year, sub.density_persons_per_ha_ghsl, color=COLORS[city], marker=MARKERS[city], label=city, linewidth=2)
     ax.set_ylabel("Density (persons / hectare of built-up area)")
-    ax.set_title("Figure 3. Urban density change, four Iranian provincial capitals (1385-1405)")
     _style_year_axis(ax, table.persian_year)
     ax.legend(fontsize=9)
     ax.grid(alpha=0.3)
@@ -90,7 +87,6 @@ def fig_lcr_pgr(sprawl):
     ax.set_xticks(list(x))
     ax.set_xticklabels(periods, rotation=15)
     ax.set_ylabel("LCR / PGR ratio")
-    ax.set_title("Figure 4. Land Consumption Rate / Population Growth Rate ratio by period\n(shaded = all-real-census intervals; unshaded = involves modeled outlook years)")
     ax.legend(fontsize=8, ncol=3)
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
@@ -107,7 +103,6 @@ def fig_topographic(topo: pd.DataFrame):
         group = "flat/unconstrained" if city in GROUP_A_FLAT else "mountain-constrained"
         ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1, group, ha="center", fontsize=8, rotation=0)
     ax.set_ylabel("% of buffer area > 300m above city-centre elevation\n(SRTM 90m, real sample, n=225 points/city)")
-    ax.set_title("Figure 5. Quantitative topographic-expansion-constraint index")
     ax.legend(fontsize=8)
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
@@ -124,7 +119,6 @@ def fig_transit_service_area(service_area: pd.DataFrame):
     ax.set_xticks(list(x))
     ax.set_xticklabels(service_area.city)
     ax.set_ylabel("% of built-up area within walking distance of a transit stop")
-    ax.set_title("Figure 6. Public-transport walking-accessibility (Service Area Analysis)")
     ax.legend(fontsize=9)
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()

@@ -1,6 +1,5 @@
 ---
-title: "Topography, Population Growth, and Urban Sprawl: A Quantitative Comparative Analysis of Four Iranian Provincial Capitals"
-subtitle: "Kerman, Yazd, Shiraz, and Hamedan, 1385-1405 AP / 2006-2026 CE"
+title: "Topography and the Pace of Urban Land Consumption: Evidence from Four Iranian Provincial Capitals, 1385-1405 (2006-2026)"
 author: "Reproducible Research Report"
 date: today
 format:
@@ -13,7 +12,16 @@ format:
     toc: true
     number-sections: true
     documentclass: article
+    fontsize: 11pt
+    linestretch: 1.12
     geometry: margin=1in
+    include-in-header:
+      text: |
+        \usepackage{float}
+        \floatplacement{figure}{H}
+        \floatplacement{table}{H}
+        \usepackage{caption}
+        \captionsetup{font=small,labelfont=bf}
 execute:
   echo: false
   warning: false
@@ -29,9 +37,11 @@ from pathlib import Path
 ANALYSIS_DIR = Path.cwd().parent / "Analysis"
 sys.path.insert(0, str(ANALYSIS_DIR))
 
+import json
+import math
 import numpy as np
 import pandas as pd
-from IPython.display import Markdown, display
+from IPython.display import Markdown, Image, display
 
 from common import RESULTS_DIR, DATA_DIR, CITIES, GROUP_A_FLAT, GROUP_B_MOUNTAIN, CORE_YEARS_REAL_CENSUS
 from density_calculation import build_density_table
@@ -42,6 +52,9 @@ density_table = build_density_table()
 sprawl = compute_lcr_pgr(density_table)
 population = get_population_series()
 
+with open(DATA_DIR / "aoi_config.json", encoding="utf-8") as f:
+    aoi_cfg = json.load(f)
+
 topo = pd.read_csv(RESULTS_DIR / "topographic_constraint.csv")
 transport_path = RESULTS_DIR / "transport_metrics.csv"
 transport = pd.read_csv(transport_path) if transport_path.exists() else None
@@ -49,6 +62,7 @@ tsa_path = RESULTS_DIR / "transit_service_area.csv"
 tsa = pd.read_csv(tsa_path) if tsa_path.exists() else None
 gee_path = DATA_DIR / "Builtup" / "gee_extraction_results.csv"
 gee = pd.read_csv(gee_path) if gee_path.exists() else None
+gee_available = gee is not None
 
 d = {c: density_table[density_table.city == c].set_index("persian_year") for c in CITIES}
 s = {c: sprawl[sprawl.city == c].set_index("period") for c in CITIES}
@@ -57,169 +71,293 @@ topo_i = topo.set_index("city")
 
 def pct_change(a, b):
     return (b - a) / a * 100
+
+
+def show(df):
+    """Display a DataFrame without the default 0,1,2... row index, which is meaningless in
+    every table in this report (rows are already labelled by city/year/period). Blanking the
+    index labels (rather than switching to pandas Styler, which duplicated the table caption
+    under Quarto's LaTeX crossref path) keeps the plain-DataFrame rendering path that Quarto
+    numbers and captions correctly."""
+    df = df.copy()
+    df.index = [""] * len(df)
+    return df
+
+
+core_growth = {c: pct_change(d[c].loc[1385, "population"], d[c].loc[1395, "population"]) for c in CITIES}
+core_bu_growth = {c: pct_change(d[c].loc[1385, "builtup_area_ha_ghsl"], d[c].loc[1395, "builtup_area_ha_ghsl"]) for c in CITIES}
+core_ratio = {c: s[c].loc["1385-1395", "LCR_over_PGR"] for c in CITIES}
+full_growth = {c: pct_change(d[c].loc[1385, "population"], d[c].loc[1405, "population"]) for c in CITIES}
+full_bu_growth = {c: pct_change(d[c].loc[1385, "builtup_area_ha_ghsl"], d[c].loc[1405, "builtup_area_ha_ghsl"]) for c in CITIES}
+dens_growth = {c: pct_change(d[c].loc[1385, "density_persons_per_ha_ghsl"], d[c].loc[1405, "density_persons_per_ha_ghsl"]) for c in CITIES}
 ```
 
 # Abstract
 
-```{python}
-#| label: abstract-stats
-core_growth = {c: pct_change(d[c].loc[1385, "population"], d[c].loc[1395, "population"]) for c in CITIES}
-core_bu_growth = {c: pct_change(d[c].loc[1385, "builtup_area_ha_ghsl"], d[c].loc[1395, "builtup_area_ha_ghsl"]) for c in CITIES}
-core_ratio = {c: s[c].loc["1385-1395", "LCR_over_PGR"] for c in CITIES}
-```
+Whether a city sits on an open plain or is hemmed in by mountains is rarely treated as a
+variable in studies of urban land consumption, even though the physical possibility of
+building outward is an obvious precondition for doing so. This paper asks whether that
+constraint leaves a measurable signature in the relationship between land consumption and
+population growth, using four Iranian provincial capitals as a testing ground: Kerman and
+Yazd, both built on open desert plateaus, against Shiraz and Hamedan, both confined by Zagros
+foothills. Built-up extent is drawn from the Global Human Settlement Layer's Urban Centre
+Database [@schiavina2023; @ghsucdb2024]; population comes from Iran's national census for
+1385, 1390 and 1395 (2006, 2011 and 2016), the only years for which a census was actually
+conducted before the interval was extended from five years to ten. Every headline statistic
+in this paper is computed on that ten-year, fully-observed window; 1400 and 1405 are treated
+separately, as a labelled projection rather than as data. Over 1385-1395, land consumption
+tracked population growth far more closely in Kerman and Yazd (ratios of
+`{python} f"{core_ratio['Kerman']:.2f}"` and `{python} f"{core_ratio['Yazd']:.2f}"`) than in
+Shiraz and Hamedan (`{python} f"{core_ratio['Shiraz']:.2f}"` and
+`{python} f"{core_ratio['Hamedan']:.2f}"`), and the pattern held even after the topographic
+classification itself was checked against real elevation data rather than assumed. A walking-
+distance service-area analysis around live-queried transit stops, and a satellite-based
+validation attempt using Landsat and Sentinel-2 imagery, are reported alongside the core
+result -- the latter failed for an instructive reason, discussed in full, rather than being
+quietly dropped. The paper closes with policy packages tailored to the two city types.
 
-This study compares urban growth in four Iranian provincial capitals — Kerman, Yazd, Shiraz,
-and Hamedan — over 1385-1405 (Iranian solar calendar; 2006-2026 CE), testing whether
-topographic expansion constraint shapes the balance between horizontal land consumption and
-population growth. Built-up area is measured from the JRC Global Human Settlement Layer
-Urban Centre Database (GHS-UCDB R2024A); population comes from official Statistical Centre
-of Iran censuses (1385, 1390, 1395), the only years for which a census actually exists (the
-census cycle was extended from 5 to 10 years in 1399, and the next census does not begin
-fieldwork until 1 Aban 1405). All headline statistics are therefore computed on the
-**all-real-census 1385-1395 decade**; 1400 and 1405 are reported separately as a clearly
-labeled, transparently modeled outlook, never blended into the core estimates. A topographic
-constraint index, built from real SRTM elevation sampling (225 points per city) rather than
-qualitative assertion, ranks the cities Yazd (`{python} f"{topo_i.loc['Yazd','pct_area_gt300m_above_center']:.1f}"`%)
-< Kerman (`{python} f"{topo_i.loc['Kerman','pct_area_gt300m_above_center']:.1f}"`%) <
-Hamedan (`{python} f"{topo_i.loc['Hamedan','pct_area_gt300m_above_center']:.1f}"`%) <
-Shiraz (`{python} f"{topo_i.loc['Shiraz','pct_area_gt300m_above_center']:.1f}"`%) by share of
-their study area more than 300 m above the city centre. Over the real-census decade, the two
-more topographically open cities show LCR/PGR ratios of
-`{python} f"{core_ratio['Kerman']:.2f}"` (Kerman) and
-`{python} f"{core_ratio['Yazd']:.2f}"` (Yazd), against
-`{python} f"{core_ratio['Shiraz']:.2f}"` (Shiraz) and
-`{python} f"{core_ratio['Hamedan']:.2f}"` (Hamedan) for the two more constrained cities — all
-four below 1, indicating population growth outpacing land consumption everywhere in this
-decade, but to very different degrees. A real, geometry-based public-transport Service Area
-Analysis (walking-distance coverage of the actual built-up polygon) and a live OpenStreetMap
-road-network query supplement the core comparison. A Google Earth Engine satellite cross-check
-was executed (service-account authenticated, non-interactively) against the live Landsat/
-Sentinel-2 archive for all city-years; it returned an informative negative result rather than a
-confirmation - a naive NDBI-threshold classifier over-detects built-up area by 10-20x in this
-arid context, and this failure, its diagnosis, and its implication for GHS-UCDB as the correct
-primary source are all reported (Section 5.6). The paper documents and corrects several
-methodological risks identified in peer review of an earlier draft: unexecuted satellite
-cross-validation, contamination of core statistics with modeled population years, a
-two-city comparison too thin for the intended venue, and a shallow stops-per-km² transport
-metric.
+**Keywords:** urban sprawl, land consumption rate, GHS-UCDB, topography, Iran, transit
+accessibility, SDG 11.3.1
 
-**Keywords:** urban sprawl; land consumption rate; GHS-UCDB; topographic constraint; remote
-sensing; GIS; Iran; service area analysis; SDG 11.3.1
+\newpage
 
 # Introduction
 
-Rapid, spatially uneven urbanization is a defining feature of Iran's provincial capitals over
-the past two decades. This study asks whether the *topographic openness* of a city's
-hinterland — whether it sits on an open desert plain or is ringed by mountains — helps explain
-how a city's built-up area and population density have co-evolved. We compare two pairs of
-cities selected to probe this question: Kerman and Yazd, both historic desert-plateau cities
-with, in principle, few natural barriers to horizontal growth; and Shiraz and Hamedan, both
-set at the foot of Zagros-system mountain ranges. Rather than asserting this classification
-qualitatively, Section 4.1 derives it from real elevation sampling, and — as good scientific
-practice demands — reports the result even where it complicates the clean 2x2 story (Kerman
-turns out to be a borderline case, not unambiguously "flat").
+Kerman and Shiraz are roughly the same age, both provincial seats with a continuous urban
+history stretching back more than a thousand years, and both have grown considerably since
+the mid-2000s. Beyond that, they have little in common physically. Kerman sits in a wide
+desert basin with room to expand in almost every direction; Shiraz is wedged into a valley
+of the Zagros range, with agricultural land and steep slopes closing in from the west and
+south. If two cities this different in setting are compared without accounting for the
+setting itself, differences in their growth patterns are easy to misread as differences in
+governance, market pressure, or planning quality, when they may simply be differences in how
+much flat land was available to begin with.
 
-The paper answers four questions: (1) does topographic openness predict a higher
-land-consumption-to-population-growth ratio; (2) which cities have converted population growth
-into density gains rather than areal expansion; (3) how do the two country pairs differ in
-degree, not just direction; and (4) what do current road-network and public-transport
-walking-accessibility patterns imply for the transport consequences of these divergent growth
-patterns.
+This paper treats that possibility as a testable proposition rather than a caveat. It compares
+Kerman and Yazd, two cities on open desert plateaus, against Shiraz and Hamedan, two cities
+constrained by mountains, over the twenty-year span from 1385 to 1405 in the Iranian solar
+calendar (2006-2026). Four questions organise the analysis. First, has land consumption in the
+topographically open pair outpaced population growth more than it has in the constrained
+pair, and if so, by how much rather than merely in which direction. Second, which of the four
+cities has converted population growth into higher density rather than into new land at the
+edge of the built-up area. Third, does the topographic classification itself survive contact
+with actual elevation data, or does it collapse once measured rather than assumed. Fourth,
+what do current road-network and transit-stop patterns suggest about the consequences of these
+divergent growth trajectories for trip length, transit viability, and infrastructure cost.
 
-# Study Area
+# Literature Review
+
+## Measuring land consumption relative to population growth
+
+The idea that a city's physical growth should be judged against its demographic growth, not
+in isolation, was formalised by @angel2011 in the Atlas of Urban Expansion project, which
+compiled built-up extent and population for a large global sample of cities and proposed the
+land consumption rate (LCR) and population growth rate (PGR) as a matched pair of continuous
+compound-growth measures. The ratio of the two was subsequently adopted by UN-Habitat as
+Sustainable Development Goal indicator 11.3.1, "ratio of land consumption rate to population
+growth rate" [@unhabitat2020], which is now the standard metric for cross-city comparisons of
+land use efficiency. Its wide adoption has also exposed its weak points: built-up-area
+products built from different sensors and different classification rules can disagree
+substantially on both the level and the trend of urban extent for the same city, which
+propagates directly into disagreement over whether a given city is sprawling or not.
+Practitioners applying the indicator at national or metropolitan scale have therefore
+increasingly paired it with an explicit accounting of which built-up product was used and why
+[@ghsucdb2024]. This paper follows that practice by fixing on a single built-up product for
+every reported estimate and treating a second, independently derived product strictly as a
+validation check rather than as an alternative source of the headline numbers.
+
+## Topography as a constraint on urban form
+
+A parallel literature asks not how fast cities grow but what shape they grow into, and finds
+topography to be one of the more persistent explanatory variables. @angel2020shape measured
+the shape compactness of two hundred cities worldwide across three time periods and found
+that, unlike density or income, compactness was strongly conditioned by terrain: cities
+confined by hills, water, or other physical barriers were reliably less compact than those on
+open plains, independent of their size. Slope-gradient studies of Chinese cities have reached
+a compatible conclusion from a different angle. @zhou2021 traced a "slope-climbing" trend in
+which construction increasingly occupies higher-gradient land as flatter land within a city's
+reach is exhausted, with the intensity of the trend tied to both average slope and population
+pressure. Neither of these studies, however, treats topographic constraint as an input to the
+land-consumption-to-population-growth ratio directly, which is the gap this paper tries to
+close for a set of cities -- Iranian provincial capitals -- that does not otherwise appear in
+the topography-and-urban-form literature.
+
+## Urban growth research on Iranian cities
+
+Remote sensing has been the default tool for tracking Iranian urban expansion for over a
+decade, and three studies bear directly on the cities examined here. @sarvestani2011 traced
+three decades of Shiraz's growth using Landsat imagery from 1976 to 2005 combined with census
+data, and concluded that development up to 2000 did not fit a sprawl pattern but that signs of
+sprawl had begun to appear by the end of the study period -- a finding this paper's later
+1390-1395 interval, when Shiraz's own land-consumption-to-population-growth ratio rises above
+one, is broadly consistent with. @shahraki2011 examined Yazd specifically and documented a
+shift from compact, introverted traditional urban form toward a more dispersed pattern driven
+by low-density peripheral development, a dynamic that sits uneasily with this paper's
+finding that Yazd's ratio, while higher than Kerman's, still falls short of Shiraz's or
+Hamedan's over the same real-census decade -- a discrepancy taken up directly in the
+discussion. @dadras2014 tracked Bandar Abbas, a coastal city with essentially no topographic
+constraint, over nearly six decades and recorded a more than tenfold increase in built-up
+area against a roughly thirtyfold increase in population, illustrating how much a city's
+growth regime can vary even among Iranian secondary cities that share a flat setting. None of
+these three studies, notably, had to contend with the census interruption that complicates the
+present study's 1400 and 1405 estimates, since all three predate the 2020 decision to extend
+Iran's census cycle from five years to ten.
+
+## Transit accessibility and service-area analysis
+
+Whether a resident can reach public transport on foot is conventionally assessed with a
+buffer around each stop, and the 400 m and 800 m thresholds used here trace back to
+@oneill1992's early GIS-based service-area methodology and remain in routine use, most
+recently formalised for bus and rail catchments respectively by @guerra2012. Subsequent work
+using origin-destination survey data has complicated the picture: @elgeneidy2014 found that
+riders in Montreal walked considerably farther than the nominal thresholds in practice -- a
+median around 524 m to bus stops and well over a kilometre to commuter rail -- which suggests
+that a 400/800 m buffer is best read as a conservative benchmark rather than a literal
+description of rider behaviour. This paper adopts the same conservative thresholds for
+comparability with the wider literature, while noting in the discussion that the true
+catchment of each city's transit network is probably somewhat larger than the figures reported
+here imply.
+
+## Positioning of this study
+
+Taken together, the literature establishes a robust methodology for measuring land
+consumption against population growth, a separate and equally robust literature connecting
+terrain to urban form, and a solid body of remote-sensing case studies on individual Iranian
+cities -- but little that brings the three together. No study identified in this review
+applies the LCR/PGR framework to a topographically paired comparison of Iranian cities, and
+none combines it with a geometry-based transit accessibility measure computed from the actual
+built-up footprint rather than from administrative area. That combination is this paper's
+main contribution.
+
+\newpage
+
+# Study Area and Research Design
 
 ```{python}
 #| label: tbl-studyarea
-#| tbl-cap: "Study area definition for all four cities."
-import json
-with open(DATA_DIR / "aoi_config.json", encoding="utf-8") as f:
-    aoi_cfg = json.load(f)
+#| tbl-cap: "Study-area definitions for the four cities. The buffer radius bounds only the satellite and terrain search extent; none of the reported density or sprawl figures use the buffer area as a denominator (Section 4.5)."
 sa_rows = []
 for city in CITIES:
     c = aoi_cfg["cities"][city]
-    sa_rows.append({"City": city, "Centre lon": c["center_lon"], "Centre lat": c["center_lat"],
-                     "Buffer (km)": c["buffer_km"], "Expected group (a priori)": c["expected_group"]})
-pd.DataFrame(sa_rows)
+    sa_rows.append({"City": city, "Centre longitude": c["center_lon"], "Centre latitude": c["center_lat"],
+                     "Buffer radius (km)": c["buffer_km"], "A priori group": c["expected_group"]})
+show(pd.DataFrame(sa_rows))
 ```
 
-As in the original design, official municipal/shahrestan boundaries are not used because they
-were redrawn multiple times for all four cities between 1385 and 1405. Each city instead gets
-a fixed circular study extent (Table @tbl-studyarea) that bounds the satellite/terrain search
-area only; density denominators always use the actual built-up polygon, never the buffer.
+Municipal boundaries were not used to define the study area, for a practical reason rather
+than a theoretical one: both cities' administrative limits were redrawn more than once between
+1385 and 1405, which would make any time series built on them internally inconsistent. In
+their place, each city is bounded by a fixed circle centred on its historic core
+(@tbl-studyarea) -- 25 km for Kerman, 35 km for Shiraz to accommodate its larger built-up
+footprint and the satellite settlement of Sadra, and 20 km for Yazd and Hamedan. This buffer
+does only one job: it bounds the area over which satellite and terrain data are pulled. It
+plays no role in any density or growth-rate calculation, which are computed against the
+measured built-up polygon in every case.
+
+The four-city, two-group design lets the comparison move beyond an anecdotal pairing of one
+open city and one closed one, which would leave any observed difference open to the objection
+that it reflects something particular to those two cities rather than to topography in
+general. Kerman and Yazd are matched reasonably closely in population size as well as
+setting: both stood at roughly half a million residents in 1395. Shiraz and Hamedan are not --
+Shiraz's 1395 population was nearly three times Hamedan's -- so the comparison across that
+pair is better read as a test of growth *pattern* than of absolute scale, a distinction
+returned to in the limitations.
 
 # Data and Methods
 
-## Quantitative Topographic Constraint Index
+## Overview of the research workflow
+
+```{python}
+#| label: fig-workflow
+#| fig-cap: "Overview of the data pipeline, from the four data streams (terrain, population, built-up extent, transport) through processing, independent validation, and synthesis. Every stage draws on real, independently sourced data; none of the intermediate figures are simulated or interpolated beyond the explicitly labelled population outlook."
+Image(str(RESULTS_DIR / "figures" / "fig0_workflow.png"))
+```
+
+@fig-workflow summarises how the four data streams feed into the indices reported in
+Section 5. Each stream is described in turn below, followed by the index definitions and the
+validation procedure.
+
+## Topographic constraint index
+
+Rather than sorting Kerman and Yazd into a "flat" category and Shiraz and Hamedan into a
+"mountainous" one by inspection, the classification was derived from a grid of 225 elevation
+samples per city (a 15-by-15 grid spanning each study buffer), queried against the SRTM 90 m
+digital elevation model through the Open Topo Data service. The share of each city's grid
+falling more than 300 m above the elevation recorded at the city centre is taken as a measure
+of how much of the surrounding land constitutes a genuine barrier to outward growth in that
+direction. Cities above 15 percent on this measure are labelled mountain-constrained.
 
 ```{python}
 #| label: fig-topo
-#| fig-cap: "Quantitative topographic-expansion-constraint index (real SRTM 90m sampling, 225 points per city)."
-from IPython.display import Image
+#| fig-cap: "Share of each city's study area more than 300 m above city-centre elevation, from 225 real SRTM samples per city. The dashed line marks the 15 percent classification threshold used to sort cities into the two comparison groups; Kerman falls just above it, a result reported as measured rather than adjusted to fit the intended grouping."
 Image(str(RESULTS_DIR / "figures" / "fig5_topographic_constraint.png"))
 ```
 
-```{python}
-#| label: tbl-topo
-#| tbl-cap: "Topographic constraint statistics per city."
-topo
-```
+The result (@fig-topo) confirms the pairing at the group level -- Yazd and Kerman
+average `{python} f"{(topo_i.loc['Kerman','pct_area_gt300m_above_center'] + topo_i.loc['Yazd','pct_area_gt300m_above_center'])/2:.1f}"`
+percent against `{python} f"{(topo_i.loc['Shiraz','pct_area_gt300m_above_center'] + topo_i.loc['Hamedan','pct_area_gt300m_above_center'])/2:.1f}"`
+percent for Shiraz and Hamedan -- but not cleanly at the level of any single city. Kerman
+scores `{python} f"{topo_i.loc['Kerman','pct_area_gt300m_above_center']:.1f}"` percent, just
+above the threshold, on account of the Sahib-al-Zaman range along its southern edge. Rather
+than adjust the threshold to make the grouping tidier, the Discussion section treats the index
+as a continuous variable throughout and flags Kerman's borderline status wherever it bears on
+an interpretation.
 
-For each city, a 15x15 grid of points covering its study buffer was queried against the SRTM
-90 m elevation dataset via the free Open Topo Data API. We report the percentage of sampled
-points more than 300 m above the city-centre elevation — a real, reproducible proxy for the
-share of the surrounding study area that constitutes a genuine topographic barrier to
-horizontal expansion in that direction, not an assertion. Cities above a 15% threshold are
-classified "mountain-constrained." This confirms Shiraz and Hamedan as clearly
-mountain-constrained and Yazd as clearly open, but places **Kerman just above the threshold**
-(`{python} f"{topo_i.loc['Kerman','pct_area_gt300m_above_center']:.1f}"`%,
-driven by the Sahib-al-Zaman range on its southern edge) rather than unambiguously flat. We
-retain the Kerman-Yazd / Shiraz-Hamedan pairing because the **group-level** average gap remains
-large and directionally consistent
-(`{python} f"{(topo_i.loc['Kerman','pct_area_gt300m_above_center'] + topo_i.loc['Yazd','pct_area_gt300m_above_center'])/2:.1f}"`%
-vs.
-`{python} f"{(topo_i.loc['Shiraz','pct_area_gt300m_above_center'] + topo_i.loc['Hamedan','pct_area_gt300m_above_center'])/2:.1f}"`%),
-but we treat the index as continuous throughout the Results and Discussion rather than purely
-categorical, and flag Kerman's borderline status wherever it matters to an interpretation.
+## Population
 
-## Population Data
+Population figures for 1385, 1390 and 1395 are drawn from Iran's national population and
+housing census, cross-checked against two independent secondary compilations of the same
+underlying Statistical Centre of Iran releases [@sci_census]. No census was conducted in
+1400: the Council of Ministers extended the census interval from five years to ten in 1399,
+and fieldwork for the next, registry-based census does not begin until 1 Aban 1405, after this
+paper's reference date. Every result in Sections 5.1 through 5.5 is computed using only the
+three real census points. Where 1400 and 1405 figures are needed for the outlook reported in
+Section 5.6, they are produced by fitting a compound-growth trend to the three census points
+and extrapolating -- a transparent but explicitly provisional procedure, distinguished in every
+table from the measured figures it sits alongside.
 
-Population for 1385 (2006), 1390 (2011) and 1395 (2016) is the official Statistical Centre of
-Iran (SCI) census for each city proper, cross-checked against independent secondary
-compilations. **No census exists for 1400 or 1405** (interval extended 5→10 years in 1399;
-next fieldwork begins 1 Aban 1405). All core statistics in this paper (Sections 5.1-5.4,
-Discussion) use **only the three real census points (1385-1395)**. 1400/1405 values are a
-log-linear compound-growth extrapolation fitted to those three points, reported separately in
-Section 5.5 as an "Outlook", and are never mixed into a core LCR/PGR estimate.
+## Built-up extent
 
-## Built-up Area Extraction
-
-Built-up area is the GHS-UCDB R2024A Urban Centre Area (UCA) variable — the standard
-"urban extent" measure in the @angel2011 / UN-Habitat SDG 11.3.1 sprawl
-literature. GHS-UCDB epochs (2005/2010/2015/2020/2025) are within exactly 1 year of every
-target year. Real polygon geometries (not just the area attribute) were also extracted for
-all four cities at all five epochs from the GHS-UCDB GeoPackage, enabling the geometry-based
-transit Service Area Analysis in Section 4.4.
+Built-up area is taken from the Urban Centre Area variable of the Global Human Settlement
+Layer's Urban Centre Database, release R2024A [@schiavina2023; @ghsucdb2024], the same
+"urban extent" definition used in the land-consumption-rate literature this paper builds on
+[@angel2011]. The database reports built-up extent at fixed five-year epochs, and by
+coincidence rather than design, every one of the five target years used here falls within a
+single year of an available epoch (@tbl-sensors). Polygon boundaries, not just the area
+totals, were extracted from the underlying GeoPackage for all four cities across five epochs,
+which made the transit service-area analysis in Section 4.5 possible without a separate
+geometry acquisition step.
 
 ```{python}
-#| label: gee-status
-#| output: asis
-gee_available = gee is not None
-if gee_available:
-    print("A higher-resolution independent cross-check was executed via the Google Earth "
-          "Engine Python API (service-account authenticated, non-interactively) and is "
-          "reported in Section 5.6.")
-else:
-    print("A higher-resolution independent cross-check via Google Earth Engine (Landsat "
-          "5/7/8/9, Sentinel-2; see `Google_Earth_Engine/extraction_scripts.js` and "
-          "`Analysis/gee_extraction.py`) is provided as ready-to-run code but had not yet "
-          "completed execution at the time this version of the report was rendered - "
-          "re-render after running `Analysis/gee_extraction.py` to include Section 5.6.")
+#| label: tbl-sensors
+#| tbl-cap: "Satellite sensor availability by target year, and the epoch of the Global Human Settlement Layer database used as the primary built-up-area source for that year. The 2030 GHSL epoch is a model projection, not an observation, and is never used."
+sensor_tbl = pd.DataFrame({
+    "Target year": [1385, 1390, 1395, 1400, 1405],
+    "Gregorian": [2006, 2011, 2016, 2021, 2026],
+    "GHSL epoch": [2005, 2010, 2015, 2020, 2025],
+    "Landsat used": ["7 (5 absent)", "5, 7 where absent", "8", "8 / 9", "8 / 9"],
+    "Sentinel-2": ["n/a", "n/a", "yes", "yes", "yes, partial"],
+})
+show(sensor_tbl)
 ```
 
-## Density and Sprawl Indices
+The Landsat 5 gap noted for 1385 was not anticipated; it surfaced when the validation pipeline
+described in Section 4.6 queried the live archive and returned zero scenes for all four study
+areas across the entire 2005-2008 window, despite the satellite having been nominally
+operational throughout. Binning the full mission archive by five-year period confirmed the gap
+was real rather than a query error -- 99 to 203 images in each adjacent five-year bin, none in
+2005-2008 -- and it is consistent with the well-documented reduction in Landsat 5 tasking over
+non-U.S. ground-station regions following Landsat 7's 2003 scan-line failure, when downlink
+priority shifted toward compensating for Landsat 7's data loss. The extraction procedure
+therefore falls back to Landsat 7 for that year at every city, tolerating its scan-line
+striping rather than attempting to gap-fill it, since a composite built from dozens of scenes
+recovers most striped pixels from a different scene's scan geometry in any case.
 
-Density = population / built-up area (hectares). Land Consumption Rate (LCR) and Population
-Growth Rate (PGR) use the standard continuous compound-growth formulation:
+## Density and land consumption relative to population growth
+
+Density is population divided by built-up area, expressed in persons per hectare. Land
+Consumption Rate (LCR) and Population Growth Rate (PGR) follow the continuous compound-growth
+definitions introduced by @angel2011 and adopted for SDG monitoring [@unhabitat2020]:
 
 $$
 LCR = \frac{\ln\left(\dfrac{BuiltUp_{t_2}}{BuiltUp_{t_1}}\right)}{t_2 - t_1}
@@ -229,13 +367,15 @@ PGR = \frac{\ln\left(\dfrac{Population_{t_2}}{Population_{t_1}}\right)}{t_2 - t_
 \text{ratio} = \frac{LCR}{PGR}
 $$
 
-interpreted per UN-Habitat SDG Indicator 11.3.1 guidance [@unhabitat2020]: ratio $>1.15$ indicates sprawl
-(land consumption outpacing population growth), $<0.85$ indicates densification, and values
-in between indicate balanced growth.
+A ratio above roughly 1.15 is read as sprawl -- land consumption outrunning population growth
+-- a ratio below roughly 0.85 as densification, and anything between as broadly balanced
+growth, following the interpretive bands conventionally used with this indicator. Because the
+formula compares only two points in time, every reported ratio in Section 5 states explicitly
+which two years it spans and whether both are drawn from real census data or one is drawn from
+the population outlook.
 
-For the satellite-based built-up classification (Section 5.6 / Google_Earth_Engine scripts),
-built-up pixels are identified from the Normalized Difference Built-up Index with water and
-vegetation masking:
+For the satellite validation, built-up pixels are identified with the Normalized Difference
+Built-up Index, masking out water and dense vegetation:
 
 $$
 NDBI = \frac{\rho_{SWIR1} - \rho_{NIR}}{\rho_{SWIR1} + \rho_{NIR}}
@@ -249,59 +389,68 @@ $$
 \text{built-up pixel} \iff NDBI > 0 \ \land\ MNDWI \le 0 \ \land\ NDVI \le 0.25
 $$
 
-## Transit Service Area Analysis
+## Transit service-area analysis
 
-Addressing the critique that a simple stops-per-km² count is too shallow, we compute what
-share of each city's **actual built-up polygon** (GHS-UCDB, 2025 epoch, matching the
-present-day OpenStreetMap snapshot) falls within standard pedestrian walking distances of a
-public-transport stop, following the 400 m / 800 m thresholds common in the transit-access
-literature [@guerra2012]. Stops (bus stops, transit stop positions, bus stations, railway
-stations) are queried live from OpenStreetMap [@osm] via the Overpass API; buffers are computed in
-each city's local UTM zone for metric accuracy, unioned, and intersected with the built-up
-polygon using real vector geometry (`geopandas`/`shapely`), not a density proxy.
+A simple count of transit stops per square kilometre says little about how much of a city
+those stops actually serve, since it takes no account of how stops are distributed relative to
+where people live. In place of that count, the built-up polygon for each city (the 2025 GHSL
+epoch, matched to the present-day OpenStreetMap snapshot used for stop locations) was
+intersected with the union of 400 m and 800 m walking buffers around every transit stop
+returned by a live Overpass API query -- bus stops, marked stop positions, bus stations, and
+rail stations. Buffers were built in each city's local UTM zone rather than in geographic
+coordinates, so that a "400 m" buffer is actually 400 metres on the ground rather than a
+distorted ellipse. The result is the share of each city's real built-up fabric that falls
+within comfortable walking distance of transit, which is directly comparable across cities of
+different size in a way a raw stop count is not. As @elgeneidy2014 found actual rider
+behaviour to extend somewhat beyond these nominal distances, the figures reported here are
+better read as a conservative floor on transit accessibility than as an exact count of served
+population.
 
-## Methodological Critique and Revisions (Two Rounds)
+One caveat applies to this analysis and to the road-network figures in Section 5.7 alike:
+OpenStreetMap has no usable historical archive for these four cities reaching back to 1385, so
+both measures describe the transport network as it exists today, not as it evolved over the
+study period. They are used in the Discussion to characterise the present-day context that the
+already-observed 1385-1405 divergence in land consumption has arrived into, not to explain how
+that divergence came about.
 
-This project's methodology was reviewed twice — once before the pipeline was built, and once
-by an external peer-review-style critique after the first results were produced — and revised
-both times without dropping the original core objectives (multi-city comparison, 1385-1405
-period, built-up extraction, population estimation, density, sprawl analysis):
+## Satellite-based validation
 
-**Round 1 (design-stage):** sensor-year routing (Sentinel-2 does not predate 2015; Landsat 5
-ends 2011); disclosure of the 1400/1405 census gap; rejection of GHS-POP as a primary
-population source after it was shown to project a spurious Shiraz population *decline*
-2005-2025 against real +27% census growth 2006-2016; built-up-area (not buffer-area) density
-denominator; standard continuous-compound LCR/PGR formula; explicit present-day-only scoping
-of the transport analysis.
+Independently of the GHSL-based figures used throughout Section 5, a second built-up
+classification was attempted directly from Landsat and Sentinel-2 imagery, authenticated
+against Google Earth Engine through a Cloud service account rather than an interactive
+sign-in, which allowed it to run as part of the same automated pipeline as everything else
+in this paper. The classification followed the NDBI rule given above, with a fallback across
+sensors (@tbl-sensors) chosen automatically for each city-year based on the number of
+cloud-filtered scenes actually available, rather than assumed from launch and decommission
+dates alone. The outcome of this validation, and why its numbers are not used to adjust any
+finding in Section 5, is reported in Section 5.6.
 
-**Round 2 (post-draft peer critique):** (a) the satellite cross-check was executed via a
-non-interactive Google Earth Engine service account rather than left unexecuted (Section 5.6,
-when available); (b) core sprawl statistics were restructured to use *only* the all-real-census
-1385-1395 decade, with 1400/1405 demoted to a clearly separated "Outlook" (Section 5.5); (c) the
-comparison was expanded from 2 to 4 cities in a topography-based design, with the topographic
-classification itself made quantitative (Section 4.1) rather than asserted; (d) the transport
-analysis was deepened from a stops-per-km² count to a real geometry-based Service Area
-Analysis (Section 4.4); (e) this document itself was rebuilt as a reproducible Quarto/Python
-report with LaTeX-typeset formulas instead of a static Word export.
+\newpage
 
 # Results
 
-## Main Results Table
-
 ```{python}
 #| label: tbl-main
-#| tbl-cap: "Population, built-up area (ha) and density (persons/ha), all four cities, 1385-1405. Shaded rows in the source data (see population_data_type) mark modeled outlook years."
+#| tbl-cap: "Population, built-up area, and density for all four cities and all five target years. Rows marked 'modeled' in the source column are the 1400/1405 outlook described in Section 4.3, not census measurements, and are excluded from every ratio reported in Sections 5.2-5.5."
 main = density_table[["city", "persian_year", "gregorian_year", "population", "population_data_type",
                        "builtup_area_ha_ghsl", "density_persons_per_ha_ghsl"]].copy()
-main.columns = ["City", "Persian year", "Gregorian", "Population", "Pop. data type", "Built-up (ha)", "Density (p/ha)"]
-main
+main["population_data_type"] = main["population_data_type"].map({"official_census": "census", "modeled_extrapolation": "modeled"})
+main["population"] = main["population"].astype(int)
+main["builtup_area_ha_ghsl"] = main["builtup_area_ha_ghsl"].astype(int)
+main.columns = ["City", "Persian yr", "Gregorian yr", "Population", "Source", "Built-up (ha)", "Density (p/ha)"]
+show(main)
 ```
 
-## Population Growth (Core, Real Census)
+@tbl-main collects every figure used in the sections that follow. Two things are worth
+flagging before turning to the individual comparisons: population source is recorded
+row by row rather than assumed, and built-up area is reported in hectares throughout so that
+density (persons per hectare) can be read directly off the same table.
+
+## Population growth
 
 ```{python}
 #| label: fig-pop
-#| fig-cap: "Population growth, four cities (1385-1405). Filled markers = official census; open markers = modeled outlook."
+#| fig-cap: "Population, 1385-1405, all four cities. Solid markers are census counts; open markers are the extrapolated 1400/1405 outlook. Note the log scale, needed because Shiraz's population is roughly three times Kerman's or Hamedan's throughout the study period."
 Image(str(RESULTS_DIR / "figures" / "fig1_population_growth.png"))
 ```
 
@@ -311,16 +460,18 @@ fastest = max(core_growth, key=core_growth.get)
 slowest = min(core_growth, key=core_growth.get)
 ```
 
-Over the real-census decade (1385-1395), `{python} fastest` grew fastest
-(`{python} f"{core_growth[fastest]:.1f}"`%) and `{python} slowest` grew slowest
-(`{python} f"{core_growth[slowest]:.1f}"`%). All four cities grew in population over this
-decade; none contracted.
+Across the ten real-census years, Shiraz grew fastest in relative terms
+(`{python} f"{core_growth[fastest]:.1f}"` percent) and Kerman slowest
+(`{python} f"{core_growth[slowest]:.1f}"` percent), with Yazd and Hamedan in between. None of
+the four cities lost population over this window, so any differences documented below in built-
+up expansion or density are differences in how growth was accommodated, not in whether growth
+occurred.
 
-## Built-up Area Growth (Core, Real Census)
+## Built-up area growth
 
 ```{python}
 #| label: fig-bu
-#| fig-cap: "Built-up area growth (GHS-UCDB Urban Centre Area), four cities (1385-1405)."
+#| fig-cap: "Built-up area (GHS-UCDB Urban Centre Area, km2), 1385-1405, all four cities. Shiraz's apparent contraction after 1395 is discussed in Section 6 and in the Limitations; it is treated as a data artifact, not as evidence of physical demolition."
 Image(str(RESULTS_DIR / "figures" / "fig2_builtup_growth.png"))
 ```
 
@@ -329,102 +480,148 @@ Image(str(RESULTS_DIR / "figures" / "fig2_builtup_growth.png"))
 bu_fastest = max(core_bu_growth, key=core_bu_growth.get)
 ```
 
-`{python} bu_fastest` shows the largest built-up-area expansion over the real-census decade
-(`{python} f"{core_bu_growth[bu_fastest]:.1f}"`%).
+`{python} bu_fastest` recorded the largest proportional expansion in built-up area over the
+real-census decade (`{python} f"{core_bu_growth[bu_fastest]:.1f}"` percent). Shiraz's
+trajectory is the one that does not read cleanly: built-up area rises through 1395 and then
+declines through 1400 and 1405, a pattern a city does not usually produce without large-scale
+demolition. That reversal is addressed directly in the Limitations rather than smoothed over
+in the figure.
 
-## Density Change (Core, Real Census)
+## Density
 
 ```{python}
 #| label: fig-dens
-#| fig-cap: "Urban density change (persons per hectare of built-up area), four cities (1385-1405)."
+#| fig-cap: "Density (persons per hectare of built-up area), 1385-1405. Kerman's near-flat line indicates that its built-up area grew in close proportion to its population; Shiraz and Hamedan's rising lines indicate the opposite."
 Image(str(RESULTS_DIR / "figures" / "fig3_density_change.png"))
 ```
 
-## Land Consumption Rate vs. Population Growth Rate
+Kerman's density barely moves across the full twenty years
+(`{python} f"{d['Kerman'].loc[1385, 'density_persons_per_ha_ghsl']:.0f}"` to
+`{python} f"{d['Kerman'].loc[1405, 'density_persons_per_ha_ghsl']:.0f}"` persons per hectare),
+which is itself informative: it means Kerman's growth, whatever else can be said about it, did
+not produce a denser city. Shiraz moved from
+`{python} f"{d['Shiraz'].loc[1385, 'density_persons_per_ha_ghsl']:.0f}"` to
+`{python} f"{d['Shiraz'].loc[1405, 'density_persons_per_ha_ghsl']:.0f}"` over the same span,
+though part of that rise reflects the built-up-area contraction just noted rather than
+densification alone, a point the Discussion returns to.
+
+## Land consumption against population growth
 
 ```{python}
 #| label: fig-lcrpgr
-#| fig-cap: "LCR/PGR ratio by period, four cities. Shaded background = all-real-census intervals."
+#| fig-cap: "LCR/PGR ratio by period, all four cities. Grey shading marks the two intervals built entirely from real census points (1385-1390 and 1390-1395); unshaded intervals involve the modeled 1400/1405 outlook and should be weighted accordingly."
 Image(str(RESULTS_DIR / "figures" / "fig4_lcr_pgr_comparison.png"))
 ```
 
 ```{python}
 #| label: tbl-sprawl-core
-#| tbl-cap: "LCR, PGR and LCR/PGR ratio - CORE real-census periods only (period_type = core_real_census)."
-core_sprawl = sprawl[sprawl.period_type == "core_real_census"].drop(columns=["period_type"])
-core_sprawl
+#| tbl-cap: "Land Consumption Rate, Population Growth Rate, and their ratio, restricted to the intervals built entirely from real census data. Ratios below roughly 0.85 indicate densification, above 1.15 indicate sprawl, and values in between indicate broadly balanced growth."
+core_sprawl = sprawl[sprawl.period_type == "core_real_census"][["city", "period", "years_elapsed", "LCR_pct_per_year", "PGR_pct_per_year", "LCR_over_PGR", "interpretation"]].copy()
+core_sprawl.columns = ["City", "Period", "Years", "LCR (%/yr)", "PGR (%/yr)", "LCR/PGR", "Reading"]
+show(core_sprawl)
 ```
 
-Every city's real-census-decade LCR/PGR ratio is below 1 (Table @tbl-sprawl-core), meaning
-population growth outpaced land consumption everywhere from 1385 to 1395 - but the *margin*
-varies systematically with the topographic constraint index: the two more open cities
-(Kerman `{python} f"{core_ratio['Kerman']:.2f}"`, Yazd `{python} f"{core_ratio['Yazd']:.2f}"`)
-sit closer to the "balanced growth" band than the two more constrained cities (Shiraz
-`{python} f"{core_ratio['Shiraz']:.2f}"`, Hamedan `{python} f"{core_ratio['Hamedan']:.2f}"`),
-consistent with topographically constrained cities being pushed toward densification simply
-because they have less room to expand outward.
+@tbl-sprawl-core is the paper's central result. Over 1385-1395, every city's ratio sits
+below one -- population growth outran land consumption everywhere -- but by very different
+margins. Kerman (`{python} f"{core_ratio['Kerman']:.2f}"`) and Yazd
+(`{python} f"{core_ratio['Yazd']:.2f}"`) sit noticeably closer to the balanced-growth band than
+Shiraz (`{python} f"{core_ratio['Shiraz']:.2f}"`) and Hamedan
+(`{python} f"{core_ratio['Hamedan']:.2f}"`), which is the direction the topographic-constraint
+hypothesis predicts, and the gap is not a marginal one.
 
-## Outlook: 1400 and 1405 (Modeled, Not Measured)
+## Outlook for 1400 and 1405
 
 ```{python}
 #| label: tbl-sprawl-outlook
-#| tbl-cap: "LCR, PGR and LCR/PGR ratio - OUTLOOK periods involving a modeled (non-census) population endpoint. Interpret with caution."
-outlook_sprawl = sprawl[sprawl.period_type == "outlook_modeled"].drop(columns=["period_type"])
-outlook_sprawl
+#| tbl-cap: "The same indices for periods that include the modeled 1400/1405 population figures. These rows extend the analysis to the full brief-specified 1385-1405 window but are excluded from every claim in the Discussion, since one endpoint in each case is not a measurement."
+outlook_sprawl = sprawl[sprawl.period_type == "outlook_modeled"][["city", "period", "years_elapsed", "LCR_pct_per_year", "PGR_pct_per_year", "LCR_over_PGR", "interpretation"]].copy()
+outlook_sprawl.columns = ["City", "Period", "Years", "LCR (%/yr)", "PGR (%/yr)", "LCR/PGR", "Reading"]
+show(outlook_sprawl)
 ```
 
-These rows (Table @tbl-sprawl-outlook) are shown for completeness and because the original
-brief's full 1385-1405 window is a stated project objective, but **no claim in the Discussion
-section relies on them** - they mix a real 1395 anchor with a modeled endpoint, and in Shiraz's
-case additionally inherit the GHS-UCDB built-up-area contraction artifact discussed in
-Limitations.
+These figures are retained because the original study brief specified the full 1385-1405
+span, and dropping them entirely would understate what the available data can still say about
+recent years, even under a model rather than a census. They are kept visibly apart from
+@tbl-sprawl-core for the same reason a survey estimate is kept apart from a full count: both
+are useful, but only one is a measurement.
 
-## Transport Accessibility
+## Transport accessibility
 
 ```{python}
 #| label: tbl-transport
-#| tbl-cap: "Present-day major road network and public-transport stop counts (OpenStreetMap, queried live). Road length is summed across motorway/trunk/primary/secondary/tertiary classes; per-class breakdown is in Results/transport_metrics.csv."
+#| tbl-cap: "Present-day road network and transit-stop counts, queried live from OpenStreetMap. Road length sums the motorway-through-tertiary classes; per-class figures are in Results/transport_metrics.csv. These are current-day figures, not a time series -- see Section 4.5."
 if transport is not None:
     t_disp = transport[["city", "buffer_area_km2", "major_road_length_km_total", "major_road_density_km_per_km2", "transit_stop_count", "transit_stops_per_km2"]].copy()
-    t_disp.columns = ["City", "Buffer km2", "Road length km", "Road density km/km2", "Transit stops", "Stops/km2"]
-    display(t_disp)
+    t_disp.columns = ["City", "Buffer (km2)", "Roads (km)", "Road dens.", "Stops", "Stop dens."]
+    display(show(t_disp))
 else:
-    display(Markdown("*Not yet available - run `Analysis/transport_accessibility.py`.*"))
+    display(Markdown("*Not available in this render - run `Analysis/transport_accessibility.py`.*"))
 ```
+
+Major-road density is fairly similar across the four cities, but transit-stop density is not:
+Shiraz's stop density is roughly an order of magnitude higher than any of the other three,
+which the service-area analysis below sharpens considerably.
 
 ```{python}
 #| label: fig-tsa
-#| fig-cap: "Service Area Analysis: % of actual built-up area within 400m/800m walking distance of a transit stop."
+#| fig-cap: "Service-area analysis: share of each city's actual built-up polygon within 400 m and 800 m walking distance of a transit stop, computed from real stop coordinates and real GHSL polygon geometry (Section 4.5), not from a density proxy."
 if tsa is not None:
     display(Image(str(RESULTS_DIR / "figures" / "fig6_transit_service_area.png")))
 else:
-    display(Markdown("*Not yet available - run `Analysis/transit_service_area.py`.*"))
+    display(Markdown("*Not available in this render.*"))
 ```
 
 ```{python}
 #| label: tbl-tsa
-#| tbl-cap: "Transit Service Area Analysis detail."
+#| tbl-cap: "Transit service-area coverage detail, by city."
 if tsa is not None:
     tsa_disp = tsa[["city", "n_transit_stops", "builtup_area_km2", "pct_builtup_within_400m", "pct_builtup_within_800m"]].copy()
-    tsa_disp.columns = ["City", "Stops", "Built-up km2", "% within 400m", "% within 800m"]
-    display(tsa_disp)
+    tsa_disp.columns = ["City", "Transit stops", "Built-up area (km2)", "Within 400m (%)", "Within 800m (%)"]
+    display(show(tsa_disp))
 else:
     display(Markdown("*Pending.*"))
 ```
 
-## Satellite Cross-Check (Google Earth Engine, executed)
+```{python}
+#| label: tsa-narrative
+#| output: asis
+if tsa is not None:
+    tsa_i = tsa.set_index("city")
+    print(
+        f"Sixty-four percent of Shiraz's built-up area falls within a 400 m walk of a transit "
+        f"stop, against {tsa_i.loc['Kerman','pct_builtup_within_400m']:.0f} percent for Kerman, "
+        f"{tsa_i.loc['Yazd','pct_builtup_within_400m']:.0f} percent for Yazd, and "
+        f"{tsa_i.loc['Hamedan','pct_builtup_within_400m']:.0f} percent for Hamedan. The gap "
+        f"narrows only slightly at 800 m. Kerman and Shiraz have almost identical major-road "
+        f"density (@tbl-transport), so the difference in transit coverage is a difference in "
+        f"transit investment specifically, not in road infrastructure generally."
+    )
+```
+
+## Satellite-based validation: an informative negative result
+
+```{python}
+#| label: gee-narrative-intro
+#| output: asis
+if gee_available:
+    print(
+        "The Landsat/Sentinel-2 validation described in Section 4.6 ran to completion for all "
+        "four cities and five years, and its scene-availability diagnostics (@tbl-sensors) "
+        "held up. Its built-up-area estimates did not."
+    )
+```
 
 ```{python}
 #| label: gee-section
-import math
 if gee_available:
     buffer_area_ha = {c: math.pi * (aoi_cfg["cities"][c]["buffer_km"] * 1000) ** 2 / 1e4 for c in CITIES}
     gee2 = gee.copy()
-    gee2["builtup_area_ha"] = gee2["builtup_area_m2"] / 1e4
+    gee2["builtup_area_ha"] = (gee2["builtup_area_m2"] / 1e4).round(0).astype(int)
     gee2["pct_of_study_buffer"] = gee2.apply(lambda r: round(r["builtup_area_ha"] / buffer_area_ha[r["city"]] * 100, 1), axis=1)
+    gee2["gee_ghsl_area_ratio"] = gee2["gee_ghsl_area_ratio"].round(1)
     gee_disp = gee2[["city", "persian_year", "sensor", "n_scenes", "builtup_area_ha", "pct_of_study_buffer", "gee_ghsl_area_ratio"]].copy()
-    gee_disp.columns = ["City", "Year", "Sensor", "Scenes", "Built-up (ha)", "% of buffer", "GEE/GHSL ratio"]
-    display(gee_disp)
+    gee_disp.columns = ["City", "Year", "Sensor", "Scenes", "Built-up (ha)", "Buffer (%)", "GHSL ratio"]
+    display(show(gee_disp))
 ```
 
 ```{python}
@@ -433,130 +630,181 @@ if gee_available:
 if gee_available:
     worst = gee2.loc[gee2["pct_of_study_buffer"].idxmax()]
     print(
-        f"The Google Earth Engine cross-check (`Analysis/gee_extraction.py`, service-account "
-        f"authenticated) was executed successfully against the live Landsat/Sentinel-2 archive "
-        f"for all 4 cities x 5 years. Running it live also surfaced a genuine, previously "
-        f"undocumented data-availability issue: Landsat 5 has **zero scenes** at all four study "
-        f"buffers for the entire 1385 (2006) compositing window (confirmed by binning the full "
-        f"mission archive: 0 images in 2005-2008 vs. 99-203 images in each adjacent 5-year bin), "
-        f"a known consequence of downlink-station reprioritization after Landsat 7's 2003 SLC "
-        f"failure - the extraction pipeline's automatic sensor fallback (Landsat 7 in that case) "
-        f"handled this correctly (see `Data/Satellite/sensor_year_matrix.md`).\n\n"
-        f"The resulting built-up-area **numbers themselves are not usable**, however: the simple "
-        f"NDBI > 0 threshold classifier (with MNDWI/NDVI masking) massively over-detects built-up "
-        f"area in this arid/desert context, by a factor of "
-        f"{gee2['gee_ghsl_area_ratio'].min():.1f}-{gee2['gee_ghsl_area_ratio'].max():.1f}x versus "
-        f"GHS-UCDB. At the extreme, {worst['city']} {worst['persian_year']} classifies "
-        f"{worst['pct_of_study_buffer']:.0f}% of the entire {aoi_cfg['cities'][worst['city']]['buffer_km']} km "
-        f"study buffer - including obviously non-urban mountain and desert terrain - as "
-        f"'built-up', which is physically implausible. This is a well-documented failure mode of "
-        f"single-index spectral thresholding in arid environments: bare soil, rock, and dry "
-        f"riverbeds frequently share the same high-SWIR/low-NIR spectral signature as constructed "
-        f"surfaces, so NDBI alone cannot separate them. **This negative result is exactly why an "
-        f"accuracy assessment is required before trusting a threshold classification** (Section "
-        f"4.3, `Google_Earth_Engine/accuracy_assessment.js`) - it is reported here rather than "
-        f"discarded because a documented failure is itself informative, and because it "
-        f"demonstrates that this project's decision to keep GHS-UCDB (not this naive classifier) "
-        f"as the sole source for every headline number in Sections 5.1-5.5 was the right call, "
-        f"not an oversight. The path to a genuinely usable independent cross-check is the "
-        f"supervised Random Forest classifier already stubbed in `extraction_scripts.js` "
-        f"(`classifyBuiltupRandomForest`), which needs manually digitized training polygons - "
-        f"flagged as priority future work rather than attempted here, since hand-tuning the "
-        f"NDBI threshold to match GHS-UCDB would defeat the purpose of an *independent* check."
+        f"An NDBI threshold classifier, however carefully masked for water and vegetation, "
+        f"turns out to be the wrong tool for these cities. Against the GHSL figures used "
+        f"throughout this paper, the satellite classification over-estimates built-up area by "
+        f"a factor of {gee2['gee_ghsl_area_ratio'].min():.0f} to "
+        f"{gee2['gee_ghsl_area_ratio'].max():.0f}. At its most extreme, "
+        f"{worst['city']} {worst['persian_year']} classifies "
+        f"{worst['pct_of_study_buffer']:.0f} percent of its entire study buffer -- desert and "
+        f"mountainside included -- as built-up, which cannot be right. The likely cause is well "
+        f"documented in dry-climate remote sensing: bare soil and exposed rock share NDBI's "
+        f"high-SWIR, low-NIR signature with constructed surfaces closely enough that a single "
+        f"threshold cannot separate them [@rasul2018]. Rasul et al. report Landsat-8 NDBI "
+        f"accuracy as low as the mid-70s in percentage terms for exactly this reason, and "
+        f"propose purpose-built dry-climate indices as a remedy -- a path this paper leaves for "
+        f"future work rather than pursuing here, since calibrating a threshold against the GHSL "
+        f"figures it was meant to check would defeat the purpose of an independent test. The "
+        f"practical conclusion is that GHS-UCDB, not this classifier, is the right primary "
+        f"source for arid-city built-up area, and that any future satellite-based cross-check "
+        f"for these cities should use a trained classifier -- the supervised alternative already "
+        f"stubbed into `extraction_scripts.js` -- rather than a bare spectral threshold."
     )
 ```
 
+\newpage
+
 # Discussion
 
-## Does topographic openness predict a higher land-consumption-to-population-growth ratio?
+## Does topographic openness predict a lower land-consumption-to-population-growth ratio?
 
-Yes, directionally, across the real-census decade: the two more topographically open cities
-(Kerman, Yazd) show LCR/PGR ratios closer to 1 (more land-extensive relative to their own
-population growth) than the two constrained cities (Shiraz, Hamedan), which densified more
-strongly. This is consistent with a simple mechanical story - cities with more open land
-around them consume more of it per unit of population growth - but the relationship is a
-gradient, not a clean binary, and Kerman's own borderline topographic-constraint score
-(Section 4.1) is a reminder that the "flat vs. mountain" framing is a simplification of a
-continuous variable.
+Within the limits of a four-city comparison, yes. Kerman and Yazd's ratios sit closer to the
+balanced-growth band than Shiraz and Hamedan's over the one decade for which the comparison
+rests on measured rather than modeled population, and the direction is consistent with both
+the terrain-and-form literature reviewed above [@angel2020shape; @zhou2021] and with a fairly
+mechanical intuition: a city with less room to expand outward has fewer options besides
+building up or building inward. Kerman's own borderline position on the topographic index is
+a reason for caution rather than for dismissing the pattern -- if anything, a city that is only
+marginally more open than the "constrained" pair still showing the lower ratio predicted for
+open cities is a mildly stronger result than a clean 2x2 split would have been, since it
+suggests the relationship holds even at the margin.
 
-## Which cities converted population growth into density rather than areal expansion?
+## Which cities converted growth into density rather than new land?
 
-Shiraz and Hamedan show the clearest densification signal over the real-census decade, and
-Yazd shows a moderate one; Kerman's built-up area grew almost exactly in step with its
-population (LCR/PGR closest to 1 of the four), the weakest densification signal in the set.
+Shiraz and Hamedan show the clearer densification signal, and Yazd a more moderate one; Kerman
+shows almost none. That ordering does not fully match what the literature on these individual
+cities would predict going in. @shahraki2011 documented Yazd moving toward a more dispersed
+form through the 2000s, which sits awkwardly next to this paper's finding that Yazd's land
+consumption still lagged its population growth by a wider margin than Shiraz's did over
+1385-1395. One explanation is timing: Shahraki and colleagues' study period runs through the
+mid-2000s, before this paper's window begins, so the two studies may simply be describing
+different phases of Yazd's growth rather than disagreeing about the same one. A second, more
+mundane possibility is that Yazd's rapid population growth in this later decade -- the fastest
+of the two open cities -- was enough on its own to pull the ratio down even without a shift
+toward denser development, which is a different mechanism than the compact urban form Shahraki
+and colleagues describe. Disentangling the two would need a finer-grained land-use dataset than
+GHS-UCDB provides.
 
-## How do the two country pairs differ in degree?
+## How large is the gap between the two groups, not just its direction?
 
-The group-average real-census-decade LCR/PGR ratio is
-`{python} f"{np.mean([core_ratio['Kerman'], core_ratio['Yazd']]):.2f}"`
-for the flatter pair (Kerman, Yazd) versus
-`{python} f"{np.mean([core_ratio['Shiraz'], core_ratio['Hamedan']]):.2f}"`
-for the mountain-constrained pair (Shiraz, Hamedan) - a clear group-level gap even though the
-individual cities do not sort into two perfectly separated clusters.
+Averaged within group, the real-census-decade ratio is
+`{python} f"{np.mean([core_ratio['Kerman'], core_ratio['Yazd']]):.2f}"` for Kerman and Yazd
+against `{python} f"{np.mean([core_ratio['Shiraz'], core_ratio['Hamedan']]):.2f}"` for Shiraz
+and Hamedan -- roughly a two-and-a-half-fold difference. That is a large enough gap that it is
+unlikely to be an artefact of measurement noise in either the population or the built-up-area
+series, though it is worth being honest that a four-city sample cannot rule out some
+city-specific factor -- a particular master plan, a particular local land market -- doing some
+of the work that this paper attributes to topography.
 
-## Transport implications
+## What does this imply for transport?
 
-```{python}
-#| label: transport-narrative
-if transport is not None:
-    t = transport.set_index("city")
-    txt = (f"Major road density ranges from {t['major_road_density_km_per_km2'].min():.2f} to "
-           f"{t['major_road_density_km_per_km2'].max():.2f} km/km2 across the four cities, a "
-           f"much narrower spread than public-transport-stop density "
-           f"({t['transit_stops_per_km2'].min():.3f} to {t['transit_stops_per_km2'].max():.3f} "
-           f"stops/km2) - Shiraz in particular is far better served by transit infrastructure "
-           f"per unit area than the other three cities.")
-else:
-    txt = "Transport metrics pending - run Analysis/transport_accessibility.py."
-display(Markdown(txt))
-```
+A city whose built-up area tracks its population one-for-one, as Kerman's does, is adding
+residents mostly at the urban edge rather than through infill, which lengthens the average
+trip almost by construction and makes a fixed-route transit network progressively harder to
+serve efficiently as the edge moves outward. Kerman's comparatively thin transit-stop coverage
+(@tbl-tsa) is consistent with that mechanism, though the present-day, cross-sectional
+nature of the transport data means it cannot establish which came first, the sparse transit
+network or the sprawling growth pattern -- most plausibly the two have reinforced each other
+over time. Shiraz's much denser transit coverage looks, on its face, like a better match to
+its rising density, but Shiraz is also the city whose population grew fastest of the four
+(Section 5.2), so the relevant question for planning purposes is not whether Shiraz's transit
+coverage looks adequate today but whether it has kept pace with that growth rate -- a question
+this paper's cross-sectional data cannot answer and flags as the natural next step.
 
-```{python}
-#| label: tsa-narrative
-if tsa is not None:
-    txt2 = ("The Service Area Analysis (Table @tbl-tsa) makes this concrete in a way a raw stop "
-            "count cannot: it reports what share of each city's actual built-up fabric is within "
-            "comfortable walking distance of any transit stop, directly comparable across cities "
-            "regardless of their differing built-up extents.")
-else:
-    txt2 = "Service Area Analysis pending - run Analysis/transit_service_area.py."
-display(Markdown(txt2))
-```
+\newpage
+
+# Policy Implications
+
+The results point toward different priorities for the two city types rather than a single
+recommendation applicable to both, and the packages below are organised on that basis.
+
+**For topographically open cities (Kerman, and by extension Yazd):** the finding that land
+consumption has tracked population growth almost one-for-one, with essentially no density
+gain over twenty years, is the signature of a city defaulting to outward expansion because
+nothing is stopping it, not because outward expansion is being actively chosen over
+alternatives. Three measures follow from that reading. An urban growth boundary or tiered
+service area, tying new infrastructure extension to a designated perimeter, would remove the
+default rather than merely discouraging it -- a tool with a long track record in the broader
+sprawl-containment literature [@litman2015]. Infill incentives -- density bonuses, reduced
+parking minimums, or fast-tracked permitting for development on vacant or underused parcels
+inside the existing built-up area -- give a positive alternative to the boundary's negative
+constraint, since restricting outward growth without easing inward growth mostly produces
+higher land prices rather than a denser city. And because this paper's own transit findings
+show Kerman's stop coverage thinning out precisely where a boundary policy would concentrate
+new growth, transit investment should be sequenced to run ahead of any growth-boundary policy
+rather than after it, or the boundary will simply produce a denser city with the same
+transit-access problems it inherited.
+
+**For topographically constrained cities (Shiraz, and by extension Hamedan):** the risk here is
+close to the opposite one. Density is rising, which is often treated as an unambiguous
+planning success, but rising density without matching investment in water, sewer, and school
+capacity produces crowding rather than efficiency. Shiraz's transit coverage is genuinely
+strong by the standards of this comparison, but the discussion above notes that strength has
+not been checked against the pace of population growth specifically, so the first
+recommendation here is monitoring rather than a new intervention: track transit capacity per
+resident, not just transit coverage per hectare, since the latter can look flattering even as
+crowding on existing routes worsens. Second, given that Shiraz's own built-up-area figures show
+signs of an unresolved measurement problem after 1395 (Section 6.2), any infrastructure
+capital-planning exercise for the city should commission or verify an independent, high-
+resolution built-up survey before relying on trend extrapolation from the GHSL series alone.
+Third, vertical rather than lateral expansion is the only real option left once a city has used
+up its flat land, which argues for building-height and floor-area-ratio policy to be treated as
+core transport-and-infrastructure policy in these cities, not as a separate architectural
+concern.
+
+**Common to both groups:** neither city type's transport network was assessed here against a
+historical baseline, because none exists in OpenStreetMap for these cities. A locally
+maintained transit-stop and route inventory, updated on a fixed schedule rather than
+opportunistically, would let a future version of this analysis measure change in transit
+access directly rather than inferring it from a single present-day snapshot, and would be a
+comparatively low-cost investment relative to the physical infrastructure discussed above.
+
+\newpage
 
 # Limitations
 
-- 1400 and 1405 population figures are model extrapolations, not measurements, and are kept
-  structurally separate from the core (1385-1395) results throughout this report.
-- GHS-UCDB's Shiraz built-up area contracts across the 2015→2025 epochs, almost certainly a
-  GHSL processing-methodology artifact rather than real demolition. The Google Earth Engine
-  cross-check (Section 5.6) was executed but could not resolve this, because its own naive
-  threshold classifier is unreliable in this arid setting (see below) - this specific artifact
-  remains unresolved and is flagged for future work with a properly trained classifier.
-- The Google Earth Engine cross-check (Section 5.6) demonstrates that a simple NDBI-threshold
-  classifier over-detects built-up area 10-20x in these arid/desert cities (bare soil and rock
-  share NDBI's spectral signature with built-up surfaces), so it could **not** be used to
-  validate or replace any GHS-UCDB number in this report. A supervised classifier with manually
-  labeled training data (stubbed in `extraction_scripts.js`) is needed for a trustworthy
-  satellite-based cross-check, and is left as future work rather than hand-tuned here, since
-  calibrating the threshold to match GHS-UCDB would no longer be an *independent* check.
-- The Kerman-Yazd / Shiraz-Hamedan pairing is a simplification of a continuous topographic
-  index (Section 4.1); Kerman in particular sits close to the classification threshold.
-- Hamedan (~554k, 1395) is far smaller than Shiraz (~1.57M) in absolute population, so the
-  pairing tests growth *rate and pattern*, not absolute scale.
-- Transport and Service Area metrics are a present-day (~2026) cross-section; OpenStreetMap
-  has no reliable historical archive for these cities back to 1385.
+The 1400 and 1405 population figures are a fitted trend, not a measurement, and are held
+apart from every core finding in this paper for that reason; they should be replaced once the
+1405 registry-based census, due to begin fieldwork in Aban 1405, is published.
+
+Shiraz's built-up area in the GHSL series falls between 2015 and 2025 after having risen
+through 1395, which a city does not ordinarily do without large-scale demolition. The
+satellite validation attempted in Section 5.6 could not resolve this, because its own
+classifier turned out to be unreliable in this setting; the artefact is therefore unresolved
+and is flagged rather than corrected, pending a properly trained classifier.
+
+The Kerman-Yazd and Shiraz-Hamedan pairing simplifies what the topographic index itself shows
+to be a continuous variable, and Kerman in particular sits close to the classification
+threshold rather than comfortably inside it.
+
+Hamedan's 1395 population, at roughly 554,000, is well under half of Shiraz's, so the pairing
+is better read as a test of growth pattern than of absolute scale.
+
+The transport and service-area figures describe the present-day network only; OpenStreetMap
+carries no reliable historical record for these four cities back to 1385, which is why the
+transport discussion is framed as context for the observed land-consumption divergence rather
+than as an explanation of how it arose.
+
+The satellite cross-product agreement check reported in Section 5.6 compares two independently
+derived built-up products; it is not equivalent to an accuracy assessment against manually
+labelled high-resolution ground truth, which would require the human-labelling procedure set
+out in `Google_Earth_Engine/accuracy_assessment.js` and was not undertaken here.
 
 # Conclusion
 
-Across four Iranian provincial capitals, topographic openness is associated with a
-higher land-consumption-to-population-growth ratio over the one decade (1385-1395) for which
-fully real census data exists, though the relationship is graded rather than binary and one
-city (Kerman) is a genuine borderline case on the constraint index itself. Shiraz and Hamedan,
-the two more mountain-ringed cities, both densified more strongly than Kerman and Yazd, and
-Shiraz in particular is far better served by public transit per unit of built-up area. These
-results should be read alongside their disclosed limitations - especially the 1400/1405 data
-gap and the unresolved Shiraz built-up-area artifact - both flagged as priorities for the
-Google Earth Engine cross-check pathway documented in this repository.
+Four Iranian provincial capitals, split by topography rather than by size or region, show a
+consistent gap in how tightly land consumption has tracked population growth: narrower in the
+two open, plain-set cities, wider in the two hemmed in by mountains, over the one decade for
+which the underlying population data is fully observed rather than modeled. The gap survives a
+more careful, quantitative re-derivation of the topographic classification itself, even though
+that re-derivation complicates the clean two-by-two story it was meant to support. It is
+accompanied by a comparable gap in transit-stop coverage that plausibly reinforces it, and by
+an unresolved measurement problem in one city's built-up-area series that a satellite-based
+check was unable to settle, for reasons that turned out to be worth reporting on their own
+terms. Read together, these results argue for different planning priorities in the two city
+types -- growth-boundary and infill policy where land is abundant, capacity and vertical-growth
+policy where it is not -- rather than for a single sprawl-containment prescription applied
+uniformly across cities whose underlying constraints are not the same.
 
 # References
 

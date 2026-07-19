@@ -1,25 +1,25 @@
 city,period,period_type,years_elapsed,LCR_pct_per_year,PGR_pct_per_year,LCR_over_PGR,interpretation,note
-Kerman,1385-1390,core_real_census,5,0.0,0.737,0.0,densification: population growth outpaces land consumption,
-Kerman,1390-1395,core_real_census,5,0.792,0.122,6.48,sprawl: land consumption outpaces population growth,
-Kerman,1395-1400,outlook_modeled,5,0.948,0.532,1.783,sprawl: land consumption outpaces population growth,involves a modeled (non-census) population endpoint
-Kerman,1400-1405,outlook_modeled,5,0.0,0.429,0.0,densification: population growth outpaces land consumption,involves a modeled (non-census) population endpoint
-Kerman,1385-1395,core_real_census,10,0.396,0.429,0.922,balanced growth,
-Kerman,1385-1405,outlook_modeled,20,0.435,0.455,0.956,balanced growth,involves a modeled (non-census) population endpoint
-Yazd,1385-1390,core_real_census,5,0.8,2.353,0.34,densification: population growth outpaces land consumption,
-Yazd,1390-1395,core_real_census,5,1.871,1.715,1.091,balanced growth,
-Yazd,1395-1400,outlook_modeled,5,1.044,2.14,0.488,densification: population growth outpaces land consumption,involves a modeled (non-census) population endpoint
-Yazd,1400-1405,outlook_modeled,5,0.0,2.034,0.0,densification: population growth outpaces land consumption,involves a modeled (non-census) population endpoint
-Yazd,1385-1395,core_real_census,10,1.335,2.034,0.657,densification: population growth outpaces land consumption,
-Yazd,1385-1405,outlook_modeled,20,0.929,2.06,0.451,densification: population growth outpaces land consumption,involves a modeled (non-census) population endpoint
-Shiraz,1385-1390,core_real_census,5,0.471,3.481,0.135,densification: population growth outpaces land consumption,
-Shiraz,1390-1395,core_real_census,5,1.779,1.387,1.282,sprawl: land consumption outpaces population growth,
-Shiraz,1395-1400,outlook_modeled,5,-1.206,2.783,-0.433,densification: population growth outpaces land consumption,involves a modeled (non-census) population endpoint
-Shiraz,1400-1405,outlook_modeled,5,-2.02,2.434,-0.83,densification: population growth outpaces land consumption,involves a modeled (non-census) population endpoint
-Shiraz,1385-1395,core_real_census,10,1.125,2.434,0.462,densification: population growth outpaces land consumption,
-Shiraz,1385-1405,outlook_modeled,20,-0.244,2.521,-0.097,densification: population growth outpaces land consumption,involves a modeled (non-census) population endpoint
-Hamedan,1385-1390,core_real_census,5,2.543,1.837,1.384,sprawl: land consumption outpaces population growth,
-Hamedan,1390-1395,core_real_census,5,0.588,1.06,0.555,densification: population growth outpaces land consumption,
-Hamedan,1395-1400,outlook_modeled,5,0.851,1.578,0.539,densification: population growth outpaces land consumption,involves a modeled (non-census) population endpoint
-Hamedan,1400-1405,outlook_modeled,5,1.081,1.449,0.746,densification: population growth outpaces land consumption,involves a modeled (non-census) population endpoint
-Hamedan,1385-1395,core_real_census,10,1.566,1.449,1.081,balanced growth,
-Hamedan,1385-1405,outlook_modeled,20,1.266,1.481,0.855,balanced growth,involves a modeled (non-census) population endpoint
+Kerman,1385-1390,core_real_census,5,0.0,0.737,0.0,densification,
+Kerman,1390-1395,core_real_census,5,0.792,0.122,6.48,sprawl,
+Kerman,1395-1400,outlook_modeled,5,0.948,0.532,1.783,sprawl,involves a modeled (non-census) population endpoint
+Kerman,1400-1405,outlook_modeled,5,0.0,0.429,0.0,densification,involves a modeled (non-census) population endpoint
+Kerman,1385-1395,core_real_census,10,0.396,0.429,0.922,balanced,
+Kerman,1385-1405,outlook_modeled,20,0.435,0.455,0.956,balanced,involves a modeled (non-census) population endpoint
+Yazd,1385-1390,core_real_census,5,0.8,2.353,0.34,densification,
+Yazd,1390-1395,core_real_census,5,1.871,1.715,1.091,balanced,
+Yazd,1395-1400,outlook_modeled,5,1.044,2.14,0.488,densification,involves a modeled (non-census) population endpoint
+Yazd,1400-1405,outlook_modeled,5,0.0,2.034,0.0,densification,involves a modeled (non-census) population endpoint
+Yazd,1385-1395,core_real_census,10,1.335,2.034,0.657,densification,
+Yazd,1385-1405,outlook_modeled,20,0.929,2.06,0.451,densification,involves a modeled (non-census) population endpoint
+Shiraz,1385-1390,core_real_census,5,0.471,3.481,0.135,densification,
+Shiraz,1390-1395,core_real_census,5,1.779,1.387,1.282,sprawl,
+Shiraz,1395-1400,outlook_modeled,5,-1.206,2.783,-0.433,densification,involves a modeled (non-census) population endpoint
+Shiraz,1400-1405,outlook_modeled,5,-2.02,2.434,-0.83,densification,involves a modeled (non-census) population endpoint
+Shiraz,1385-1395,core_real_census,10,1.125,2.434,0.462,densification,
+Shiraz,1385-1405,outlook_modeled,20,-0.244,2.521,-0.097,densification,involves a modeled (non-census) population endpoint
+Hamedan,1385-1390,core_real_census,5,2.543,1.837,1.384,sprawl,
+Hamedan,1390-1395,core_real_census,5,0.588,1.06,0.555,densification,
+Hamedan,1395-1400,outlook_modeled,5,0.851,1.578,0.539,densification,involves a modeled (non-census) population endpoint
+Hamedan,1400-1405,outlook_modeled,5,1.081,1.449,0.746,densification,involves a modeled (non-census) population endpoint
+Hamedan,1385-1395,core_real_census,10,1.566,1.449,1.081,balanced,
+Hamedan,1385-1405,outlook_modeled,20,1.266,1.481,0.855,balanced,involves a modeled (non-census) population endpoint
