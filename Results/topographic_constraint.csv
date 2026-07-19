@@ -1,0 +1,5 @@
+city,elev_center_m,elev_min_m,elev_max_m,elev_range_m,elev_std_m,pct_area_gt300m_above_center,topographic_classification
+Kerman,1760.0,1717.0,3084.0,1367.0,253.9,22.2,mountain-constrained
+Yazd,1215.0,1116.0,2243.0,1127.0,210.8,14.2,flat/unconstrained
+Shiraz,1538.0,1461.0,2997.0,1536.0,294.4,43.6,mountain-constrained
+Hamedan,1819.0,1692.0,3454.0,1762.0,374.6,36.9,mountain-constrained

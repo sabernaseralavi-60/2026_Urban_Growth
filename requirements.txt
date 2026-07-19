@@ -1,0 +1,29 @@
+# Core analysis (all exercised by this project's scripts)
+pandas>=2.2
+numpy>=2.0
+openpyxl>=3.1
+matplotlib>=3.9
+requests>=2.32
+geopandas>=1.1
+shapely>=2.1
+pyproj>=3.6
+pyogrio>=0.10
+
+# Report generation: Final_Report/research_report.qmd is rendered with Quarto (external
+# binary, https://quarto.org, not a pip package) using the Python/Jupyter engine, so a
+# Jupyter kernel is required:
+ipykernel>=6.29
+jupyter>=1.1
+
+# Optional - only needed if you extend Analysis/transport_accessibility.py with routing /
+# graph-based accessibility metrics beyond the road-length + stop-count + service-area
+# summary already shipped here
+# osmnx>=1.9
+# networkx>=3.3
+
+# Optional - only needed for the Google Earth Engine cross-check pathway (Analysis/gee_extraction.py)
+# earthengine-api>=1.0
+
+# Optional - only needed if you want to process raw GHS-BUILT-S GeoTIFFs directly instead of
+# the pre-aggregated GHS-UCDB table this project uses (see Data/Builtup/README.md)
+# rasterio>=1.3

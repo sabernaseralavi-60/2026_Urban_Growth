@@ -1,0 +1,5 @@
+city,buffer_km,buffer_area_km2,major_road_length_km_total,major_road_density_km_per_km2,transit_stop_count,transit_stops_per_km2,length_km_motorway,length_km_trunk,length_km_primary,length_km_secondary,length_km_tertiary
+Kerman,25,1963.5,1438.7,0.7327,61,0.0311,0.0,486.0,103.0,387.6,462.0
+Yazd,20,1256.6,1455.0,1.1579,36,0.0286,0.0,259.0,158.1,385.1,652.8
+Shiraz,35,3848.5,3046.6,0.7916,2123,0.5517,22.8,746.0,342.2,866.3,1069.2
+Hamedan,20,1256.6,866.8,0.6898,40,0.0318,0.0,213.1,66.5,222.7,364.6

@@ -1,0 +1,44 @@
+{
+  "_comment": "Single source of truth for study-area geometry, read by the GEE scripts and every Python analysis script so AOI definitions never drift apart. Coordinates are the conventional city-centre reference points (main central square/landmark) published by GeoNames/Wikipedia for each city.",
+  "crs": "EPSG:4326",
+  "design": "2x2 comparative design: two topographically unconstrained desert-plain cities (Kerman, Yazd) vs. two topographically constrained mountain-ringed cities (Shiraz, Hamedan). The classification is derived quantitatively in Analysis/topographic_constraint.py from real SRTM elevation sampling, not asserted - see Results/topographic_constraint.csv for the outcome, which is reported as-is even if a city lands closer to the boundary than expected (e.g. Kerman has the Sahib-al-Zaman range on its southern edge).",
+  "cities": {
+    "Kerman": {
+      "center_lon": 57.0788,
+      "center_lat": 30.2832,
+      "buffer_km": 25,
+      "expected_group": "flat/unconstrained (desert plain)",
+      "buffer_rationale": "Fixed radius around the city centre, used ONLY to bound the satellite/terrain search extent. Administrative boundaries are not used because they were redrawn multiple times between 1385 and 1405. Density denominators use the actual built-up polygon area, never the full buffer area."
+    },
+    "Yazd": {
+      "center_lon": 54.3569,
+      "center_lat": 31.8974,
+      "buffer_km": 20,
+      "expected_group": "flat/unconstrained (desert plain)",
+      "buffer_rationale": "Paired with Kerman as the second flat-plain city (similar population order of magnitude, ~530k in 1395). Buffer scaled to Yazd's smaller built-up extent relative to Shiraz."
+    },
+    "Shiraz": {
+      "center_lon": 52.5386,
+      "center_lat": 29.6100,
+      "buffer_km": 35,
+      "expected_group": "mountain-constrained (Zagros)",
+      "buffer_rationale": "Larger buffer than the other three cities to accommodate Shiraz's larger urban agglomeration and satellite settlements (e.g. Sadra) that have progressively merged into continuous built-up fabric over the study period."
+    },
+    "Hamedan": {
+      "center_lon": 48.5146,
+      "center_lat": 34.7992,
+      "buffer_km": 20,
+      "expected_group": "mountain-constrained (Zagros/Alvand)",
+      "buffer_rationale": "Paired with Shiraz as the second mountain-ringed city (at the foot of Alvand mountain). Note: Hamedan (pop. ~554k in 1395) is much smaller than Shiraz (~1.57M) - this pairing tests topographic constraint on GROWTH RATE and PATTERN, not absolute scale; the size mismatch is disclosed as a design limitation in Final_Report."
+    }
+  },
+  "target_years": {
+    "1385": {"gregorian": 2006, "nearest_ghsl_epoch": 2005},
+    "1390": {"gregorian": 2011, "nearest_ghsl_epoch": 2010},
+    "1395": {"gregorian": 2016, "nearest_ghsl_epoch": 2015},
+    "1400": {"gregorian": 2021, "nearest_ghsl_epoch": 2020},
+    "1405": {"gregorian": 2026, "nearest_ghsl_epoch": 2025}
+  },
+  "core_years_real_census": [1385, 1390, 1395],
+  "outlook_years_modeled": [1400, 1405]
+}

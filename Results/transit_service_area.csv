@@ -1,0 +1,5 @@
+city,n_transit_stops,utm_epsg,builtup_area_km2,pct_builtup_within_400m,pct_builtup_within_800m
+Kerman,61,32640,107.56,15.1,37.8
+Yazd,36,32640,117.74,8.7,25.1
+Shiraz,2123,32639,159.41,64.2,82.9
+Hamedan,40,32639,75.86,12.5,33.6
